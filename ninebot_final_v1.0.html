@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ninebot G30 SHFW</title>
+<style>
+:root{--bg:#0a0e14;--card:#131a24;--line:#1f2a3a;--blue:#00b4ff;--text:#e6edf5;--dim:#7b8aa0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,sans-serif;display:flex;justify-content:center}
+main{width:100%;max-width:460px;padding:14px;display:grid;gap:12px}
+h1{margin:4px 0;font-size:18px;text-align:center;color:var(--blue);letter-spacing:1px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+button{background:#0f1b2a;color:var(--text);border:1px solid var(--blue);border-radius:10px;padding:10px 12px;font:inherit;cursor:pointer}
+button:hover,button.on{background:var(--blue);color:#001018;box-shadow:0 0 12px #00b4ff88}
+button.main{width:100%;font-weight:700;margin-top:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.row>button{flex:1}
+#speed{text-align:center;font-size:64px;font-weight:700;color:var(--blue);text-shadow:0 0 18px #00b4ff88}
+#speed small{font-size:16px;color:var(--dim)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.grid+.grid{margin-top:12px}
+.grid div span{display:block;color:var(--dim);font-size:12px}
+.grid div b{font-size:17px}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:10px 0 12px}
+.bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .3s}
+label{display:flex;align-items:center;gap:8px;color:var(--dim)}
+input[type=text]{flex:1;width:100%;background:#0a0e14;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px;font:13px monospace;min-width:0}
+#log{height:170px;overflow:auto;background:#070a0f;border-radius:8px;padding:8px;font:11px/1.5 monospace;white-space:pre-wrap;word-break:break-all}
+.tx{color:var(--blue)}.rx{color:#6ee7a0}.err{color:#ff6b6b}
+#st{text-align:center;color:var(--dim);font-size:13px;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>⚡ NINEBOT MAX G30 · SHFW</h1>
+
+<div class="card">
+  <input type="text" id="name" placeholder="BLE-nimi (tyhjä = laitteen oma nimi)">
+  <button class="main" id="conn">Yhdistä</button>
+  <div id="st">Ei yhteyttä</div>
+</div>
+
+<div class="card">
+  <div id="speed">0.0 <small>km/h</small></div>
+  <div class="grid">
+    <div><span>Akku</span><b id="bat">–</b></div>
+    <div><span>Tila (SHFW)</span><b id="mode">–</b></div>
+    <div><span>Kontrolleri</span><b id="temp">–</b></div>
+  </div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="grid">
+    <div><span>Lukko</span><b id="lk">–</b></div>
+    <div><span>Matka</span><b id="odo">–</b></div>
+    <div><span>Toimintamatka</span><b id="rng">–</b></div>
+    <div><span>Jännite</span><b id="volt">–</b></div>
+    <div><span>Virta</span><b id="cur">–</b></div>
+    <div><span>Akun lämpö</span><b id="btemp">–</b></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="row" style="margin-bottom:10px">
+    <button id="lock">Lukitse</button>
+    <button id="unlock">Avaa lukitus</button>
+  </div>
+  <div class="row" style="margin-bottom:10px">
+    <label><input type="checkbox" id="light"> Ajovalot</label>
+    <label><input type="checkbox" id="pause"> Tauota kysely</label>
+    <label><input type="checkbox" id="verb"> Kyselyt lokiin</label>
+  </div>
+  <div class="row">
+    <button data-p="0">Eco</button>
+    <button data-p="1">Drive</button>
+    <button data-p="2">Sport</button>
+  </div>
+  <label style="margin-top:10px"><input type="checkbox" id="alt"> Käytä rekisteriä 0xA0 (0x75 oletus)</label>
+</div>
+
+<div class="card">
+  <div class="row" style="margin-bottom:8px">
+    <input type="text" id="raw" placeholder="3E 20 01 B2 02  (src dst cmd arg data)">
+    <button id="send" style="flex:0">Lähetä</button>
+  </div>
+  <div id="log"></div>
+</div>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const hex=a=>[...a].map(b=>(b&255).toString(16).padStart(2,'0')).join(' ').toUpperCase();
+const unhex=s=>Uint8Array.from(s.match(/../g),h=>parseInt(h,16));
+const startsWith=(d,p)=>d.length>=p.length&&p.every((x,i)=>d[i]===x);
+function log(t,c){const l=$('log');l.insertAdjacentHTML('beforeend',`<div class="${c}">${t}</div>`);l.scrollTop=l.scrollHeight;
+  while(l.children.length>250)l.firstChild.remove();}
+
+// ---------- AES-128 (vain salaus, yksi lohko) ja SHA-1, ilman kirjastoja ----------
+const xt=x=>((x<<1)^(x&128?27:0))&255;
+const SBOX=(()=>{const s=new Uint8Array(256),r=(x,n)=>((x<<n)|(x>>(8-n)))&255;let p=1,q=1;
+  do{p=(p^(p<<1)^(p&128?283:0))&255;q^=q<<1;q&=255;q^=q<<2;q&=255;q^=q<<4;q&=255;if(q&128)q^=9;
+     s[p]=q^r(q,1)^r(q,2)^r(q,3)^r(q,4)^99}while(p!==1);
+  s[0]=99;return s})();
+function aes(blk,key){
+  const w=new Uint8Array(176);w.set(key.subarray(0,16));
+  for(let i=16,rc=1;i<176;i+=4){
+    let t=[w[i-4],w[i-3],w[i-2],w[i-1]];
+    if(i%16===0){t=[SBOX[t[1]]^rc,SBOX[t[2]],SBOX[t[3]],SBOX[t[0]]];rc=xt(rc)}
+    for(let j=0;j<4;j++)w[i+j]=w[i-16+j]^t[j];
+  }
+  const s=Uint8Array.from({length:16},(_,i)=>blk[i]^w[i]);
+  for(let r=1;r<=10;r++){
+    const t=new Uint8Array(16);
+    for(let c=0;c<4;c++)for(let k=0;k<4;k++)t[4*c+k]=SBOX[s[4*((c+k)%4)+k]];
+    if(r<10)for(let c=0;c<4;c++){const[a,b,d,e]=t.subarray(4*c,4*c+4);
+      s[4*c]=xt(a)^xt(b)^b^d^e;s[4*c+1]=a^xt(b)^xt(d)^d^e;s[4*c+2]=a^b^xt(d)^xt(e)^e;s[4*c+3]=xt(a)^a^b^d^xt(e)}
+    else s.set(t);
+    for(let i=0;i<16;i++)s[i]^=w[16*r+i];
+  }
+  return s;
+}
+function sha1(m){
+  const l=m.length,n=((l+8)>>6)+1,b=new Uint8Array(n*64),dv=new DataView(b.buffer);
+  b.set(m);b[l]=0x80;dv.setUint32(n*64-4,l*8);
+  let h=[0x67452301,0xEFCDAB89,0x98BADCFE,0x10325476,0xC3D2E1F0];
+  const rol=(x,s)=>(x<<s)|(x>>>(32-s)),w=new Array(80);
+  for(let i=0;i<n*64;i+=64){
+    for(let t=0;t<16;t++)w[t]=dv.getUint32(i+4*t);
+    for(let t=16;t<80;t++)w[t]=rol(w[t-3]^w[t-8]^w[t-14]^w[t-16],1);
+    let[a,b2,c,d,e]=h;
+    for(let t=0;t<80;t++){
+      const f=t<20?(b2&c)|(~b2&d):t<40?b2^c^d:t<60?(b2&c)|(b2&d)|(c&d):b2^c^d;
+      const k=t<20?0x5A827999:t<40?0x6ED9EBA1:t<60?0x8F1BBCDC:0xCA62C1D6;
+      const x=(rol(a,5)+f+e+k+w[t])|0;e=d;d=c;c=rol(b2,30);b2=a;a=x;
+    }
+    h=[h[0]+a|0,h[1]+b2|0,h[2]+c|0,h[3]+d|0,h[4]+e|0];
+  }
+  const o=new Uint8Array(20),ov=new DataView(o.buffer);h.forEach((x,i)=>ov.setUint32(4*i,x>>>0));
+  return o;
+}
+
+// ---------- NinebotCrypto (portti: ScooterHacking Utility 2.7) ----------
+class NinebotCrypto{
+  constructor(deviceName){
+    const n=(deviceName&&deviceName.trim())?deviceName:'NBScooter2020';
+    this.name=new TextEncoder().encode(n);
+    this.fwData=unhex('97CFB802844143DE56002B3B34780A5D');
+    this.bleData=new Uint8Array(16);this.appData=new Uint8Array(16);this.shaKey=new Uint8Array(16);
+    this.counter=0;
+    this.deriveKey(this.name,this.fwData);
+  }
+  deriveKey(first,second){
+    const inp=new Uint8Array(32);
+    inp.set(first.subarray(0,32));inp.set(second.subarray(0,16),16);
+    this.shaKey.set(sha1(inp).subarray(0,16));
+  }
+  encrypt(plain){
+    if(!plain||plain.length<7)throw new Error('Invalid Ninebot plaintext packet');
+    const payload=plain.slice(3),end=plain.length,out=new Uint8Array(end+6);
+    out.set(plain.subarray(0,3));
+    if(this.counter===0){
+      const crc=this.crcFirst(payload);
+      out.set(this.cryptoFirst(payload),3);
+      out[end+2]=crc[0];out[end+3]=crc[1];
+      this.counter++;
+    }else{
+      this.counter++;
+      const crc=this.crcNext(plain,this.counter);
+      out.set(this.cryptoNext(payload,this.counter),3);
+      out.set(crc,end);
+      out[end+4]=(this.counter&0xFF00)>>>8;out[end+5]=this.counter&0xFF;
+    }
+    if(plain.length>=23&&startsWith(plain,[0x5A,0xA5,0x10,0x3E,0x21,0x5C,0x00]))this.appData.set(plain.subarray(7,23));
+    return out;
+  }
+  decrypt(enc){
+    if(!enc||enc.length<13)throw new Error('Encrypted Ninebot packet too short');
+    const res=new Uint8Array(enc.length-6);res.set(enc.subarray(0,3));
+    const rc=(this.counter&0xFFFF0000)+((enc[enc.length-2]<<8)|enc[enc.length-1]);
+    const ep=enc.slice(3,enc.length-6);
+    res.set(rc===0?this.cryptoFirst(ep):this.cryptoNext(ep,rc),3);
+    if(startsWith(res,[0x5A,0xA5,0x1E,0x21,0x3E,0x5B])&&res.length>=23){
+      this.bleData.set(res.subarray(7,23));this.deriveKey(this.name,this.bleData);return res;
+    }
+    if(startsWith(res,[0x5A,0xA5,0x00,0x21,0x3E,0x5C,0x01]))this.deriveKey(this.appData,this.bleData);
+    if(this.counter>rc)this.counter=rc;else this.counter++;
+    return res;
+  }
+  cryptoFirst(d){const ks=aes(this.fwData,this.shaKey);return d.map((b,i)=>b^ks[i%16])}
+  cryptoNext(d,mc){
+    const out=new Uint8Array(d.length),ctr=this.counterBlock(mc);ctr[15]=0;
+    for(let o=0;o<d.length;o+=16){
+      ctr[15]=(ctr[15]+1)&255;const ks=aes(ctr,this.shaKey);
+      for(let i=0;i<16&&o+i<d.length;i++)out[o+i]=d[o+i]^ks[i];
+    }
+    return out;
+  }
+  crcFirst(d){let s=0;for(const b of d)s+=(b<<24)>>24;const c=~s;return[c&255,(c>>8)&255]} // Javan etumerkilliset tavut
+  crcNext(plain,mc){
+    const st=this.counterBlock(mc),x16=(a,b)=>a.map((v,i)=>v^b[i]);
+    let rem=plain.length-3,off=3;
+    st[0]=0x59;st[15]=rem&255;
+    let chain=aes(st,this.shaKey),blk=new Uint8Array(16);
+    blk.set(plain.subarray(0,3));chain=aes(x16(blk,chain),this.shaKey);
+    while(rem>0){
+      const n=Math.min(16,rem);blk=new Uint8Array(16);blk.set(plain.subarray(off,off+n));
+      chain=aes(x16(blk,chain),this.shaKey);rem-=n;off+=n;
+    }
+    st[0]=1;st[15]=0;const tail=aes(st,this.shaKey);
+    return Uint8Array.from([0,1,2,3],i=>tail[i]^chain[i]);
+  }
+  counterBlock(mc){
+    const b=new Uint8Array(16);b[0]=1;
+    b[1]=(mc>>>24)&255;b[2]=(mc>>>16)&255;b[3]=(mc>>>8)&255;b[4]=mc&255;
+    b.set(this.bleData.subarray(0,8),5);return b;
+  }
+}
+
+// ---------- SHU / G30 -pakettimuodot ----------
+const APP_KEY=unhex('4AEEBD73E2161C112D065A49CC6E8BB7'),ESC=0x20,BLE=0x21,BMS=0x22;
+const wrap=c=>Uint8Array.from([0x5A,0xA5,c.length-4,...c]);            // len = komento - 4
+const readReg=(t,r,n)=>wrap([0x3E,t,0x01,r,n]);
+const writeReg=(r,...d)=>wrap([0x3E,ESC,0x02,r,...d]);                 // lukitus: 3E 20 02 70 01
+const initPacket=()=>wrap([0x3E,BLE,0x5B,0x00]);
+const pingPacket=()=>wrap([0x3E,BLE,0x5C,0x00,...APP_KEY]);
+const pairPacket=sn=>wrap([0x3E,BLE,0x5D,0x00,...sn.subarray(0,14)]);
+const isPkt=p=>p.length>=7&&p[0]===0x5A&&p[1]===0xA5&&p.length>=7+p[2];
+
+// ---------- BLE-asiakas ----------
+const SVC='6e400001-b5a3-f393-e0a9-e50e24dcca9e',
+      TXU='6e400002-b5a3-f393-e0a9-e50e24dcca9e',   // kirjoitus laudalle
+      RXU='6e400003-b5a3-f393-e0a9-e50e24dcca9e';   // ilmoitukset laudalta
+let dev,tx,C=null,pi=0;
+const later=(f,ms)=>setTimeout(f,ms),setSt=t=>$('st').textContent=t;
+const clearT=s=>Object.values(s.t).forEach(x=>{clearTimeout(x);clearInterval(x)});
+const newSession=name=>({crypto:new NinebotCrypto(name),serial:null,ready:false,init:false,ping:false,pair:false,
+  first:false,prompt:false,t:{},buf:[],q:Promise.resolve()});
+
+function sendPlain(s,plain,quiet){
+  if(s!==C||!tx)return;
+  let enc;try{enc=s.crypto.encrypt(plain)}catch(e){return log('Salausvirhe: '+e.message,'err')}
+  if(!quiet||$('verb').checked)log('TX '+hex(plain)+'\n ⇒ '+hex(enc),'tx');
+  s.q=s.q.then(async()=>{ // yksi GATT-kirjoitus kerrallaan, 20 tavun paloissa
+    for(let i=0;i<enc.length;i+=20)await(tx.writeValueWithResponse||tx.writeValue).call(tx,enc.slice(i,i+20));
+  }).catch(e=>log('TX-virhe: '+e.message,'err'));
+}
+function fail(s,msg){
+  if(s!==C)return;clearT(s);C=null;setSt(msg);log(msg,'err');$('conn').textContent='Yhdistä';
+  try{dev.gatt.disconnect()}catch(e){}
+}
+function initRetry(s){
+  if(s!==C||s.ready||s.init)return;
+  setSt('Todennetaan…');sendPlain(s,initPacket());s.t.init=later(()=>initRetry(s),900);
+}
+function pingRetry(s){
+  if(s!==C||s.ready||s.ping||!s.init)return;
+  setSt(s.prompt?'Paina laudan virtapainiketta kerran pariutuaksesi.':'Todennetaan…');
+  sendPlain(s,pingPacket());
+  if(!s.first&&s.serial){
+    s.first=true;
+    later(()=>{if(s===C&&!s.ready&&!s.ping&&s.serial)sendPlain(s,pairPacket(s.serial))},500);
+    s.t.ping=later(()=>pingRetry(s),1000);
+  }else s.t.ping=later(()=>pingRetry(s),500);
+}
+function pairRetry(s){
+  if(s!==C||s.ready||s.pair||!s.ping||!s.serial)return;
+  setSt('Todennetaan…');sendPlain(s,pairPacket(s.serial));s.t.pair=later(()=>pairRetry(s),500);
+}
+function markReady(s){
+  if(s.ready)return;s.ready=true;
+  ['conn','init','ping','pair'].forEach(k=>clearTimeout(s.t[k]));
+  setSt('Yhdistetty: '+(dev.name||'laite'));log('Kättely valmis','rx');poll(s);
+}
+
+// Vastaanotto: salatun paketin pituus = len + 13
+function onFrag(e){
+  const s=C;if(!s)return;
+  const dv=e.target.value,v=new Uint8Array(dv.buffer,dv.byteOffset,dv.byteLength);
+  if(!s.ready||$('verb').checked)log('RX '+hex(v),'rx');
+  if(v[0]===0x5A&&v[1]===0xA5&&s.buf.length)s.buf=[];
+  s.buf.push(...v);
+  while(s.buf.length>=3){
+    const exp=s.buf[2]+13;
+    if(s.buf.length<exp)return;
+    const frame=Uint8Array.from(s.buf.slice(0,exp));s.buf=s.buf.slice(exp);
+    let p;
+    try{p=s.crypto.decrypt(frame)}catch(err){s.buf=[];if(!s.ready)fail(s,'Vastausta ei voitu purkaa');return}
+    if(!isPkt(p))continue;
+    if(!s.ready||$('verb').checked||p[5]!==0x04)log('DEC '+hex(p),'rx');
+    handlePacket(s,p);
+  }
+}
+function handlePacket(s,p){
+  const c=p[5],ix=p[6],pl=p.slice(7,7+p[2]);
+  if(c===0x5B&&pl.length===30){
+    s.serial=pl.slice(16,30);
+    if(!s.init){s.init=true;clearTimeout(s.t.init);clearTimeout(s.t.ping);pingRetry(s)}
+    return;
+  }
+  if(c===0x5C){
+    if(ix===1){if(!s.ping){s.ping=true;clearTimeout(s.t.ping);clearTimeout(s.t.pair);pairRetry(s)}}
+    else if(ix===0){s.prompt=true;setSt('Paina laudan virtapainiketta kerran pariutuaksesi.')}
+    return;
+  }
+  if(c===0x5D&&ix===1){s.pair=true;clearTimeout(s.t.pair);markReady(s);return}
+  applyTelemetry(p);
+}
+
+// ---------- Telemetria (G30Protocol) ----------
+const u16=(d,o)=>d[o]|d[o+1]<<8,s16=(d,o)=>u16(d,o)<<16>>16,u32=(d,o)=>(u16(d,o)|u16(d,o+2)<<16)>>>0;
+const put=(id,t)=>$(id).textContent=t;
+function applyTelemetry(p){
+  if(p[5]!==0x01&&p[5]!==0x04)return;
+  const d=p.slice(7,7+p[2]),n=d.length;
+  switch(p[6]){
+    case 0xB2:if(n>=2)put('lk',u16(d,0)&2?'Lukittu':'Auki');break;
+    case 0xB4:if(n>=2&&u16(d,0)<=100){put('bat',u16(d,0)+' %');$('bar').style.width=u16(d,0)+'%'}break;
+    case 0xB5:if(n>=2&&Math.abs(s16(d,0))/10<=120)$('speed').innerHTML=(Math.abs(s16(d,0))/10).toFixed(1)+' <small>km/h</small>';break;
+    case 0xB7:if(n>=4)put('odo',(u32(d,0)/1000).toFixed(1)+' km');break;
+    case 0x25:if(n>=2&&u16(d,0)/100<=200)put('rng',(u16(d,0)/100).toFixed(1)+' km');break;
+    case 0x3E:if(n>=2&&Math.abs(s16(d,0)/10)<=150)put('temp',(s16(d,0)/10).toFixed(1)+' °C');break;
+    case 0x33:if(n>=2)put('cur',(s16(d,0)/100).toFixed(2)+' A');break;
+    case 0x34:if(n>=2&&s16(d,0)>=0&&s16(d,0)/100<=100)put('volt',(s16(d,0)/100).toFixed(1)+' V');break;
+    case 0x35:if(n>=1&&d[0]<=119)put('btemp',(d[0]-20)+' °C');break;
+    case 0xB0:if(n>=14&&d[8]<=2)put('mode',['Eco','Drive','Sport'][d[8]]);break; // SHFW-profiili
+  }
+}
+// Nopeus joka toinen kysely, muut rekisterit kiertävät välissä
+const POLL=[[ESC,0xB4,2],[ESC,0xB2,2],[ESC,0x3E,2],[ESC,0x25,2],[ESC,0xB7,4],[ESC,0xB0,0x20],
+            [BMS,0x33,2],[BMS,0x34,2],[BMS,0x35,2]].flatMap(x=>[[ESC,0xB5,2],x]);
+function poll(s){
+  clearInterval(s.t.poll);
+  s.t.poll=setInterval(()=>{
+    if(s!==C||$('pause').checked)return;
+    const[t,r,n]=POLL[pi++%POLL.length];sendPlain(s,readReg(t,r,n),true);
+  },150);
+}
+
+// ---------- Käyttöliittymä ----------
+$('conn').onclick=async()=>{
+  if(!navigator.bluetooth)return log('Web Bluetooth ei tuettu (käytä Chromea, HTTPS)','err');
+  try{
+    if(C){clearT(C);C=null;try{dev.gatt.disconnect()}catch(e){}}
+    dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[SVC]});
+    const s=C=newSession($('name').value.trim()||dev.name||'');
+    dev.ongattserverdisconnected=()=>{if(C===s){clearT(s);C=null;setSt('Yhteys katkesi');$('conn').textContent='Yhdistä'}};
+    setSt('Yhdistetään…');
+    s.t.conn=later(()=>fail(s,'Yhteys aikakatkaistiin, yritä uudelleen'),25000);
+    const svc=await(await dev.gatt.connect()).getPrimaryService(SVC);
+    tx=await svc.getCharacteristic(TXU);
+    const rx=await svc.getCharacteristic(RXU);
+    rx.addEventListener('characteristicvaluechanged',onFrag);
+    await rx.startNotifications();
+    $('conn').textContent='Yhdistä uudelleen';
+    initRetry(s); // pingin ja pariutuksen hoitavat handlePacket + uudelleenyritykset
+  }catch(e){setSt('Virhe');log(e.message,'err')}
+};
+const ready=()=>C&&C.ready?C:(log('Ei yhteyttä tai kättely kesken','err'),null);
+const wr=(r,...d)=>{const s=ready();if(s)sendPlain(s,writeReg(r,...d))};
+$('lock').onclick=()=>wr(0x70,1);
+$('unlock').onclick=()=>wr(0x71,1);
+$('light').onchange=e=>wr(0x7D,e.target.checked?1:0,0);
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('[data-p]').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  wr($('alt').checked?0xA0:0x75,+b.dataset.p,0);
+});
+// Raaka kenttä: "src dst cmd arg [data]" paketoidaan ja salataan; "5A A5 len …" salataan sellaisenaan
+$('send').onclick=()=>{
+  const b=$('raw').value.trim().split(/[\s,]+/).filter(Boolean).map(x=>parseInt(x,16));
+  if(!b.length||b.some(isNaN))return log('Virheellinen HEX','err');
+  if(!C||!tx)return log('Ei yhteyttä','err');
+  const plain=b[0]===0x5A&&b[1]===0xA5?Uint8Array.from(b):b.length>=4?wrap(b):null;
+  if(!plain||plain.length<7)return log('Muoto: src dst cmd arg [data]','err');
+  sendPlain(C,plain);
+};
+$('raw').onkeydown=e=>{if(e.key==='Enter')$('send').click()};
+</script>
+</body>
+</html>
