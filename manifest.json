@@ -1,0 +1,17 @@
+{
+  "name": "Ninebot G30 SHFW",
+  "short_name": "Ninebot SHFW",
+  "start_url": "/Ninebot-app/",
+  "scope": "/Ninebot-app/",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "icons": [
+    {
+      "src": "https://flaticon.com",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
