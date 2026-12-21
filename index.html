@@ -2,302 +2,573 @@
 <html lang="fi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#121212">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#09090B">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <title>Ninebot MAX G30</title>
 <style>
 :root{
-  --bg:#121212;
-  --card:#1E1E1E;
-  --card-alt:#181818;
-  --line:#2C2C2C;
-  --accent:#4C8DFF;
-  --accent-soft:rgba(76,141,255,0.14);
-  --text:#EAEAEA;
-  --dim:#9A9A9A;
-  --ok:#5CC88A;
-  --warn:#E0A94E;
-  --err:#E06464;
-  --header-h:60px;
+  --bg:#09090B;
+  --card:#121215;
+  --btn:#1C1C21;
+  --btn-hover:#25252B;
+  --btn-line:rgba(255,255,255,0.09);
+  --btn-line-strong:rgba(255,255,255,0.16);
+  --line:#1F1F23;
+  --accent:#F97316;
+  --text:#F4F4F5;
+  --dim:#71717A;
+  --dim2:#A1A1AA;
+  --err:#F0616D;
+  --hdr-bg:rgba(9,9,11,0.92);
+  --nav-bg:rgba(9,9,11,0.94);
+  --track:#26262B;
+  --tg-off:#2A2A31;
+  --tg-knob:#A1A1AA;
+  --tg-on:#E4E4E7;
+  --tg-knob-on:#09090B;
+  --log-bg:#0C0C0F;
+  --map-bg:#0E0E11;
+  --row-hover:#16161A;
+  --route:#E4E4E7;
+  --tx:#E4E4E7;
+  --focus:rgba(255,255,255,0.35);
+  --on-bg:#2A2A31;
+  --on-line:rgba(255,255,255,0.3);
+  --shadow:0 12px 32px rgba(0,0,0,0.55);
+  --header-h:56px;
+  --nav-h:64px;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bot:env(safe-area-inset-bottom,0px);
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
 }
-*{box-sizing:border-box}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+:root[data-theme="light"]{
+  --bg:#F4F4F6;
+  --card:#FFFFFF;
+  --btn:#F0F0F3;
+  --btn-hover:#E6E6EA;
+  --btn-line:rgba(0,0,0,0.10);
+  --btn-line-strong:rgba(0,0,0,0.18);
+  --line:#E4E4E7;
+  --text:#18181B;
+  --dim:#71717A;
+  --dim2:#52525B;
+  --err:#DC2626;
+  --hdr-bg:rgba(244,244,246,0.92);
+  --nav-bg:rgba(255,255,255,0.94);
+  --track:#E4E4E7;
+  --tg-off:#D4D4D8;
+  --tg-knob:#FFFFFF;
+  --tg-on:#18181B;
+  --tg-knob-on:#FFFFFF;
+  --log-bg:#F4F4F6;
+  --map-bg:#E4E4E7;
+  --row-hover:#F4F4F6;
+  --route:#18181B;
+  --tx:#18181B;
+  --focus:rgba(0,0,0,0.35);
+  --on-bg:#E4E4E7;
+  --on-line:rgba(0,0,0,0.3);
+  --shadow:0 12px 32px rgba(0,0,0,0.16);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font:15px/1.45 var(--sans);min-height:100vh;-webkit-font-smoothing:antialiased}
+
+/* ---------- Yläpalkki ---------- */
 header.topbar{
-  position:fixed;top:0;left:0;right:0;height:var(--header-h);
-  background:var(--card);border-bottom:1px solid var(--line);
+  position:fixed;top:0;left:0;right:0;
+  height:calc(var(--header-h) + var(--safe-top));
+  padding-top:var(--safe-top);
+  background:var(--hdr-bg);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
   z-index:1000;display:flex;justify-content:center;
 }
-.nav-inner{
+.top-inner{
   width:100%;max-width:640px;height:100%;
-  display:flex;align-items:center;gap:4px;padding:0 8px;
-  overflow-x:auto;scrollbar-width:none;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:0 16px;
 }
-.nav-inner::-webkit-scrollbar{display:none}
-.tab-btn{
-  flex:1 0 auto;min-width:78px;height:42px;
-  background:transparent;color:var(--dim);
-  border:1px solid transparent;border-radius:10px;
-  font:600 13px/1.1 system-ui,sans-serif;
-  cursor:pointer;padding:6px 8px;
-  transition:background-color .18s ease,color .18s ease,border-color .18s ease;
-  white-space:nowrap;
+.top-right{display:flex;align-items:center;gap:8px;min-width:0}
+.brand-title{margin:0;font-size:16px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;flex:0 0 auto}
+.status-pill{
+  display:inline-block;min-width:0;max-width:52vw;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font:600 12px/1.2 var(--sans);padding:7px 12px;border-radius:999px;
+  background:var(--btn);color:var(--dim2);
+  border:1px solid var(--btn-line);cursor:pointer;
 }
-.tab-btn:hover{color:var(--text);background:var(--card-alt)}
-.tab-btn.active{
-  color:var(--text);background:var(--accent-soft);
-  border-color:rgba(76,141,255,0.45);
+.status-pill::before{
+  content:"";display:inline-block;width:6px;height:6px;border-radius:50%;
+  background:var(--dim);margin-right:7px;vertical-align:1px;
+}
+.status-pill.connected{color:var(--text)}
+.status-pill.connected::before{background:var(--text)}
+.status-pill.busy::before{background:var(--dim2);animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+
+.icon-btn{
+  width:34px;height:34px;padding:0;flex:0 0 auto;
+  display:grid;place-items:center;border-radius:999px;
+}
+.icon-btn svg{
+  width:18px;height:18px;fill:none;stroke:currentColor;
+  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
 }
 
+/* ---------- Sovellusasetusvalikko ---------- */
+.app-menu{
+  position:fixed;z-index:1200;
+  top:calc(var(--header-h) + var(--safe-top) + 6px);
+  right:max(12px,calc((100vw - 640px)/2 + 12px));
+  width:min(300px,calc(100vw - 24px));
+  background:var(--card);border:1px solid var(--line);
+  border-radius:16px;padding:14px;box-shadow:var(--shadow);
+}
+.menu-title{margin:0 0 12px;font:700 15px/1.2 var(--sans)}
+.menu-lbl{display:block;font-size:12px;font-weight:600;color:var(--dim2);margin:12px 0 6px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button{width:100%;padding:10px 8px}
+.seg button.active{
+  background:var(--accent);color:#09090B;font-weight:700;
+  border-color:#FDBA74;
+}
+:root[data-theme="light"] .seg button.active{border-color:#C2410C}
+.menu-ver{
+  border-top:1px solid var(--line);margin-top:16px;padding-top:12px;
+  font:500 12px/1.3 var(--mono);color:var(--dim);
+}
+
+/* ---------- Sisältö ---------- */
 main{
   width:100%;max-width:640px;margin:0 auto;
-  padding:calc(var(--header-h) + 16px) 14px 28px;
+  padding:calc(var(--header-h) + var(--safe-top) + 16px) 14px calc(var(--nav-h) + var(--safe-bot) + 28px);
 }
 .tab-panel{display:none;gap:12px}
 .tab-panel.active{display:grid}
 
-.card{
-  background:var(--card);border:1px solid var(--line);
-  border-radius:14px;padding:14px;
-}
+.card{background:var(--card);border-radius:18px;overflow:hidden}
+.card.pad{padding:16px}
 .card-title{
-  margin:0 0 10px;font-size:13px;font-weight:600;
-  text-transform:uppercase;letter-spacing:.06em;color:var(--dim);
+  margin:0;padding:16px 16px 10px;font:600 15px/1.2 var(--sans);
+  color:var(--text);text-align:left;
 }
-.brand-row{
-  display:flex;align-items:center;justify-content:space-between;gap:10px;
-  margin-bottom:12px;
-}
-.brand-title{margin:0;font-size:18px;font-weight:700;letter-spacing:.02em}
-.status-pill{
-  font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;
-  background:var(--card-alt);border:1px solid var(--line);color:var(--dim);
-  white-space:nowrap;
-}
-.status-pill.connected{color:var(--ok);border-color:rgba(92,200,138,0.35);background:rgba(92,200,138,0.1)}
-.status-pill.busy{color:var(--warn);border-color:rgba(224,169,78,0.35);background:rgba(224,169,78,0.1)}
+.card.pad .card-title{padding:0 0 12px}
 
+/* ---------- Painikkeet ---------- */
 button{
-  background:var(--card-alt);color:var(--text);
-  border:1px solid var(--line);border-radius:10px;
-  padding:10px 14px;font:600 14px/1.2 system-ui,sans-serif;
-  cursor:pointer;transition:background-color .18s ease,border-color .18s ease,color .18s ease;
+  background:var(--btn);color:var(--text);
+  border:1px solid var(--btn-line);border-radius:12px;
+  padding:11px 14px;font:600 14px/1.2 var(--sans);
+  cursor:pointer;transition:background-color .15s ease,opacity .15s ease,border-color .15s ease;
 }
-button:hover{border-color:#444;background:#232323}
-button.primary{
-  background:var(--accent);border-color:var(--accent);color:#0E131A;
-}
-button.primary:hover{background:#5D9BFF;border-color:#5D9BFF}
-button.on{
-  background:var(--accent-soft);border-color:var(--accent);color:var(--text);
-}
-button.danger{
-  border-color:rgba(224,100,100,0.45);color:#F39A9A;
-}
-button.danger:hover{background:rgba(224,100,100,0.14)}
+button:hover{background:var(--btn-hover)}
+button:active{opacity:.75}
+button.primary{background:var(--btn);color:var(--text);border-color:var(--btn-line-strong)}
+button.on{background:var(--on-bg);border-color:var(--on-line);color:var(--text)}
+button.danger{color:var(--err)}
+button.danger:hover{background:rgba(240,97,109,0.12)}
 button.full{width:100%}
 
-.conn-actions{display:flex;gap:8px;margin-top:10px}
-.conn-actions>button{flex:1}
-.st-text{margin-top:10px;font-size:13px;color:var(--dim);text-align:center}
-
-.kpi-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.kpi-grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.kpi-grid-4{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-@media(min-width:500px){
-  .kpi-grid-4{grid-template-columns:repeat(4,1fr)}
+/* Aktiivinen vaihde- ja lukkopainike Säädöt-sivulla: täysi korostusväri */
+#tab-settings button.on{
+  background:var(--accent);color:#09090B;font-weight:800;
+  border:2px solid #FDBA74;padding:10px 13px;
+  box-shadow:0 0 0 3px rgba(249,115,22,0.28);
 }
-.stat-box{
-  background:var(--card-alt);border:1px solid var(--line);
-  border-radius:12px;padding:12px;text-align:center;
+#tab-settings button.on:hover{background:#FB923C}
+:root[data-theme="light"] #tab-settings button.on{
+  border-color:#C2410C;box-shadow:0 0 0 3px rgba(249,115,22,0.25);
 }
-.stat-box span{display:block;font-size:12px;color:var(--dim);margin-bottom:4px}
-.stat-box b{font-size:18px;font-weight:700;color:var(--text)}
-
-.bar{height:8px;background:var(--line);border-radius:999px;overflow:hidden;margin-top:12px}
-.bar>i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s ease}
-
-.dash-hero{
-  display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center;
-  background:var(--card-alt);border:1px solid var(--line);
-  border-radius:14px;padding:18px 14px;margin-bottom:12px;
-}
-.hero-metric{text-align:center}
-.hero-metric .lbl{display:block;font-size:12px;color:var(--dim);margin-bottom:4px}
-.hero-metric .val{font-size:44px;font-weight:700;line-height:1.05;color:var(--text)}
-.hero-metric .unit{font-size:14px;font-weight:500;color:var(--dim);margin-left:3px}
 
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .row>button{flex:1 1 0}
-.opt-list{display:grid;gap:10px;margin-top:12px}
-label.check-row{
-  display:flex;align-items:center;gap:10px;
-  background:var(--card-alt);border:1px solid var(--line);
-  border-radius:10px;padding:10px 12px;color:var(--text);font-size:14px;cursor:pointer;
+.card>.row{padding:0 16px 16px}
+.st-text{margin-top:12px;font-size:13px;color:var(--dim);text-align:left}
+.st-row{padding:14px 16px 16px;margin-top:0;border-top:1px solid var(--line)}
+
+/* ---------- Akku (hero) ---------- */
+.hero-bat{padding:20px 18px 18px}
+.hb-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;min-height:24px}
+.hb-lbl{display:block;font-size:14px;font-weight:500;color:var(--dim2);margin:0;text-align:left}
+.chg-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  font:600 12px/1 var(--sans);padding:6px 11px;border-radius:999px;
+  color:var(--accent);background:rgba(249,115,22,0.14);
+  border:1px solid rgba(249,115,22,0.4);
 }
-label.check-row input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent);cursor:pointer;margin:0}
+.chg-pill::before{
+  content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);
+  animation:pulse 1.1s ease-in-out infinite;
+}
+.hb-val{
+  display:block;font:700 56px/1 var(--mono);
+  font-variant-numeric:tabular-nums;letter-spacing:-.04em;
+  color:var(--text);text-align:left;
+}
+.hb-val .unit{font-size:20px;margin-left:6px;letter-spacing:0}
+.bar{height:14px;background:var(--track);border-radius:999px;overflow:hidden;margin-top:18px}
+.bar>i{
+  display:block;height:100%;width:0;background:var(--accent);
+  border-radius:999px;transition:width .25s ease;
+}
+.hero-bat.charging .bar>i{
+  background:linear-gradient(90deg,var(--accent) 0%,#FDBA74 50%,var(--accent) 100%);
+  background-size:200% 100%;
+  animation:chgflow 1.8s linear infinite;
+}
+@keyframes chgflow{from{background-position:0 0}to{background-position:-200% 0}}
+.hb-range{
+  display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+  margin-top:14px;font-size:14px;color:var(--dim2);
+}
+.hb-range b{font:600 16px/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--text)}
+.chg-info .hb-range b{color:var(--accent)}
+
+/* ---------- Tiilet (kaksi vierekkäin) ---------- */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{padding:16px}
+.tile .lbl{display:block;font-size:13px;font-weight:500;color:var(--dim2);margin-bottom:10px;text-align:left}
+.tile .val{
+  display:block;font:600 28px/1 var(--mono);
+  font-variant-numeric:tabular-nums;letter-spacing:-.03em;
+  color:var(--text);text-align:left;white-space:nowrap;
+}
+.tile .val.big{font-size:34px;font-weight:700;letter-spacing:-.04em}
+.unit{
+  font:500 12px/1 var(--sans);color:var(--dim);
+  margin-left:4px;letter-spacing:0;
+}
+
+/* ---------- Kojelauta: iso nopeusnäyttö ---------- */
+.speed-card{padding:26px 16px 24px;text-align:center}
+.speed-card .lbl{display:block;font-size:13px;font-weight:500;color:var(--dim2);margin-bottom:14px;text-align:center}
+.speed-hero{
+  display:block;font:700 84px/1 var(--mono);
+  font-variant-numeric:tabular-nums;letter-spacing:-.05em;
+  color:var(--text);text-align:center;white-space:nowrap;
+}
+.speed-hero .unit{font-size:18px;margin-left:8px;letter-spacing:0;color:var(--dim2)}
+@media (max-width:360px){.speed-hero{font-size:72px}}
+
+/* ---------- Lista (asetukset-tyyli) ---------- */
+.list{display:grid}
+.item{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:15px 16px;border-top:1px solid var(--line);
+}
+.item:first-child{border-top:0}
+.item .k{font-size:15px;color:var(--text);text-align:left}
+.item .v{
+  font:500 15px/1.2 var(--mono);font-variant-numeric:tabular-nums;
+  color:var(--dim2);text-align:right;white-space:nowrap;
+}
+.item .v.bad{color:var(--err);font-weight:700}
+.item .v .unit{margin-left:4px}
+
+/* ---------- Asetukset ---------- */
+.opt-list{display:grid}
+label.check-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px 16px;border-top:1px solid var(--line);
+  color:var(--text);font-size:14px;cursor:pointer;text-align:left;
+}
+label.check-row input[type=checkbox]{
+  appearance:none;-webkit-appearance:none;
+  width:42px;height:24px;border-radius:999px;background:var(--tg-off);
+  position:relative;cursor:pointer;margin:0;flex:0 0 auto;
+  transition:background-color .18s ease;
+}
+label.check-row input[type=checkbox]::after{
+  content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;
+  border-radius:50%;background:var(--tg-knob);transition:transform .18s ease,background-color .18s ease;
+}
+label.check-row input[type=checkbox]:checked{background:var(--tg-on)}
+label.check-row input[type=checkbox]:checked::after{transform:translateX(18px);background:var(--tg-knob-on)}
+
+.num-wrap{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+input[type=number]{
+  width:84px;background:var(--btn);color:var(--text);
+  border:1px solid var(--btn-line);border-radius:12px;
+  padding:9px 12px;font:500 14px var(--mono);text-align:right;outline:none;
+  -moz-appearance:textfield;appearance:textfield;
+}
+input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]:focus{border-color:var(--focus)}
+.num-wrap .unit{margin-left:0}
 
 input[type=text]{
-  width:100%;background:var(--card-alt);color:var(--text);
-  border:1px solid var(--line);border-radius:10px;
-  padding:10px 12px;font:14px system-ui,sans-serif;outline:none;
+  width:100%;background:var(--btn);color:var(--text);
+  border:1px solid var(--btn-line);border-radius:12px;
+  padding:12px 14px;font:14px var(--sans);outline:none;
 }
-input[type=text].mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
-input[type=text]:focus{border-color:var(--accent)}
+input[type=text]::placeholder{color:var(--dim)}
+input[type=text].mono{font-family:var(--mono);font-size:13px}
+input[type=text]:focus{border-color:var(--focus)}
 
+/* ---------- Kartta ja matka ---------- */
 #map{
-  width:100%;height:280px;border-radius:12px;
-  border:1px solid var(--line);overflow:hidden;
-  background:#181818;margin-bottom:12px;
+  position:relative;z-index:0;
+  width:100%;height:260px;border-radius:12px;
+  overflow:hidden;background:var(--map-bg);margin-bottom:12px;
 }
-.trip-meta{font-size:12px;color:var(--dim);margin-top:8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.history-list{display:grid;gap:8px;margin-top:8px}
-.trip-item{
-  background:var(--card-alt);border:1px solid var(--line);
-  border-radius:10px;padding:10px 12px;cursor:pointer;
-  transition:border-color .18s ease,background-color .18s ease;
-}
-.trip-item:hover,.trip-item.selected{
-  border-color:var(--accent);background:rgba(76,141,255,0.08);
-}
-.trip-item-top{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:14px}
-.trip-item-sub{font-size:12px;color:var(--dim);margin-top:4px;display:flex;flex-wrap:wrap;gap:10px}
-.empty-msg{color:var(--dim);font-size:13px;text-align:center;padding:14px 8px}
+:root:not([data-theme="light"]) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6)}
+.leaflet-container{background:var(--map-bg);font-family:var(--sans)}
+.leaflet-control-attribution{background:var(--hdr-bg)!important;color:var(--dim)!important}
+.leaflet-control-attribution a{color:var(--dim2)!important}
+.leaflet-bar a{background:var(--card);color:var(--text);border-color:var(--line)}
+.leaflet-bar a:hover{background:var(--btn)}
+.leaflet-overlay-pane path[stroke="#4C8DFF"]{stroke:var(--route)}
+.leaflet-overlay-pane path[fill="#4C8DFF"]{fill:var(--route)}
 
-#log{
-  height:240px;overflow:auto;background:#161616;
-  border:1px solid var(--line);border-radius:10px;
-  padding:10px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  white-space:pre-wrap;word-break:break-all;margin-top:10px;
+.trip-meta{
+  font-size:12px;color:var(--dim);margin-top:12px;
+  display:flex;flex-direction:column;gap:3px;text-align:left;
 }
-.tx{color:#7EB2FF}
-.rx{color:var(--ok)}
+.history-list{display:grid}
+.trip-item{
+  padding:13px 16px;cursor:pointer;border-top:1px solid var(--line);
+  border-left:2px solid transparent;transition:background-color .15s ease,border-color .15s ease;
+  text-align:left;
+}
+.trip-item:hover{background:var(--row-hover)}
+.trip-item.selected{border-left-color:var(--text);background:var(--row-hover)}
+.trip-item-top{
+  display:flex;justify-content:space-between;align-items:center;
+  font:600 14px/1.2 var(--mono);font-variant-numeric:tabular-nums;
+}
+.trip-item-sub{
+  font:12px/1.3 var(--mono);font-variant-numeric:tabular-nums;color:var(--dim);
+  margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 14px;
+}
+.empty-msg{color:var(--dim);font-size:13px;text-align:left;padding:14px 16px 18px;border-top:1px solid var(--line)}
+.hist-head{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 10px}
+.hist-head .card-title{padding:0}
+.hist-head button{padding:6px 11px;font-size:12px}
+
+/* ---------- Loki ---------- */
+#log{
+  height:260px;overflow:auto;background:var(--log-bg);
+  border-radius:12px;padding:10px;
+  font:12px/1.55 var(--mono);color:var(--dim2);
+  white-space:pre-wrap;word-break:break-all;margin-top:10px;text-align:left;
+}
+.tx{color:var(--tx)}
+.rx{color:var(--dim)}
 .err{color:var(--err)}
+
+/* ---------- Alapalkki ---------- */
+nav.bottom-nav{
+  position:fixed;bottom:0;left:0;right:0;
+  height:calc(var(--nav-h) + var(--safe-bot));
+  padding-bottom:var(--safe-bot);
+  background:var(--nav-bg);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border-top:1px solid var(--line);
+  z-index:1100;display:flex;justify-content:center;
+}
+.nav-inner{
+  width:100%;max-width:640px;height:100%;
+  display:grid;grid-template-columns:repeat(6,1fr);
+}
+.tab-btn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  background:transparent;color:var(--dim);border:0;border-radius:0;
+  padding:8px 1px;font:600 10px/1 var(--sans);letter-spacing:0;
+  cursor:pointer;white-space:nowrap;
+  transition:color .15s ease;
+}
+.tab-btn svg{
+  width:22px;height:22px;fill:none;stroke:currentColor;
+  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+}
+.tab-btn:hover{background:transparent;color:var(--dim2)}
+.tab-btn.active{color:var(--text);background:transparent}
+.tab-btn.active svg{stroke:var(--accent)}
 </style>
 </head>
 <body>
 
-<header class="topbar" role="navigation" aria-label="Päävalikko">
-  <div class="nav-inner">
-    <button class="tab-btn active" data-tab="main">Pääsivu</button>
-    <button class="tab-btn" data-tab="dash">Kojelauta</button>
-    <button class="tab-btn" data-tab="trip">Tallenna matka</button>
-    <button class="tab-btn" data-tab="settings">Säädöt</button>
-    <button class="tab-btn" data-tab="hex">Hex</button>
+<header class="topbar">
+  <div class="top-inner">
+    <h1 class="brand-title">Ninebot MAX G30</h1>
+    <div class="top-right">
+      <button type="button" id="badge" class="status-pill" data-i18n-title="badge_title" title="Napauta yhdistääksesi tai katkaistaksesi yhteyden">Ei yhteyttä</button>
+      <button type="button" id="gear" class="icon-btn" data-i18n-title="menu_title" title="Asetukset" aria-label="Asetukset" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+    </div>
   </div>
 </header>
 
+<!-- Sovellusasetusvalikko: teema, kieli ja versio -->
+<div id="app-menu" class="app-menu" hidden>
+  <h2 class="menu-title" data-i18n="menu_title">Asetukset</h2>
+
+  <span class="menu-lbl" data-i18n="theme">Teema</span>
+  <div class="seg">
+    <button type="button" data-theme-set="dark" data-i18n="dark">Tumma</button>
+    <button type="button" data-theme-set="light" data-i18n="light">Vaalea</button>
+  </div>
+
+  <span class="menu-lbl" data-i18n="language">Kieli</span>
+  <div class="seg">
+    <button type="button" data-lang-set="fi">Suomi</button>
+    <button type="button" data-lang-set="en">English</button>
+  </div>
+
+  <div class="menu-ver"><span data-i18n="app_version">Sovellusversio:</span> <span id="app-ver"></span></div>
+</div>
+
 <main>
-  <!-- 1) PÄÄSIVU -->
+  <!-- 1) PÄÄSIVU: diagnostiikka ja sarjanumerot -->
   <section id="tab-main" class="tab-panel active">
-    <div class="card">
-      <div class="brand-row">
-        <h1 class="brand-title">Ninebot MAX G30</h1>
-        <span id="badge" class="status-pill">Ei yhteyttä</span>
+    <div class="card list">
+      <div class="item">
+        <span class="k" data-i18n="lbl_err">Virhekoodi</span>
+        <span class="v" id="errcode">-</span>
       </div>
-      <input type="text" id="name" placeholder="BLE-nimi (tyhjä = laitteen oma nimi)">
-      <div class="conn-actions">
-        <button class="primary" id="conn">Yhdistä</button>
-        <button class="danger" id="disc">Katkaise yhteys</button>
+      <div class="item">
+        <span class="k" data-i18n="lbl_serial">Laudan sarjanumero</span>
+        <span class="v" id="serial">–</span>
       </div>
-      <div id="st" class="st-text">Ei yhteyttä</div>
-    </div>
-
-    <div class="card">
-      <h2 class="card-title">Perustiedot</h2>
-      <div class="kpi-grid-3">
-        <div class="stat-box">
-          <span>Akun määrä</span>
-          <b id="bat">–</b>
-        </div>
-        <div class="stat-box">
-          <span>Trip</span>
-          <b id="trip-main">0.0 km</b>
-        </div>
-        <div class="stat-box">
-          <span>Odo</span>
-          <b id="odo">–</b>
-        </div>
+      <div class="item">
+        <span class="k" data-i18n="lbl_bserial">Akun sarjanumero</span>
+        <span class="v" id="bser">–</span>
       </div>
-      <div class="bar"><i id="bar"></i></div>
-    </div>
-
-    <div class="card">
-      <h2 class="card-title">Lisätiedot</h2>
-      <div class="kpi-grid-3">
-        <div class="stat-box">
-          <span>Ajotila</span>
-          <b id="mode">–</b>
-        </div>
-        <div class="stat-box">
-          <span>Lukko</span>
-          <b id="lk">–</b>
-        </div>
-        <div class="stat-box">
-          <span>Toimintamatka</span>
-          <b id="rng">–</b>
-        </div>
-        <div class="stat-box">
-          <span>Kontrolleri</span>
-          <b id="temp">–</b>
-        </div>
-        <div class="stat-box">
-          <span>Virta</span>
-          <b id="cur">–</b>
-        </div>
-        <div class="stat-box">
-          <span>Akun lämpö</span>
-          <b id="btemp">–</b>
-        </div>
+      <div class="item">
+        <span class="k" data-i18n="lbl_esc">Kontrollerin versio</span>
+        <span class="v" id="ver-esc">–</span>
+      </div>
+      <div class="item">
+        <span class="k" data-i18n="lbl_ble">Näytön versio</span>
+        <span class="v" id="ver-ble">–</span>
+      </div>
+      <div class="item">
+        <span class="k" data-i18n="lbl_bms">Akun hallintaversio</span>
+        <span class="v" id="ver-bms">–</span>
       </div>
     </div>
   </section>
 
   <!-- 2) KOJELAUTA -->
   <section id="tab-dash" class="tab-panel">
-    <div class="card">
-      <h2 class="card-title">Ajonäkymä</h2>
-      <div class="dash-hero">
-        <div class="hero-metric">
-          <span class="lbl">Nopeus</span>
-          <div id="speed" class="val">0.0<span class="unit">km/h</span></div>
-        </div>
-        <div class="hero-metric">
-          <span class="lbl">Hetkellinen teho</span>
-          <div id="power-now" class="val">0<span class="unit">W</span></div>
-        </div>
-      </div>
-
-      <div class="kpi-grid-3">
-        <div class="stat-box">
-          <span>Akku</span>
-          <b id="dash-bat">–</b>
-        </div>
-        <div class="stat-box">
-          <span>Jännite</span>
-          <b id="volt">–</b>
-        </div>
-        <div class="stat-box">
-          <span>Ajettu trip</span>
-          <b id="dash-trip">0.0 km</b>
-        </div>
-      </div>
-      <div class="bar"><i id="dash-bar"></i></div>
+    <div class="card speed-card">
+      <span class="lbl" data-i18n="speed">Nopeus</span>
+      <div id="speed" class="speed-hero">0.0<span class="unit">km/h</span></div>
     </div>
+
+    <div class="card hero-bat" id="hero-bat">
+      <div class="hb-head">
+        <span class="hb-lbl" data-i18n="battery">Akku</span>
+        <span class="chg-pill" id="chg-pill" data-i18n="charging" hidden>Latauksessa</span>
+      </div>
+      <b class="hb-val" id="bat">–</b>
+      <div class="bar"><i id="bar"></i></div>
+      <div class="hb-range">
+        <span data-i18n="est_range">Arvioitu toimintamatka</span>
+        <b id="rng">–</b>
+      </div>
+      <div class="chg-info" id="chg-info" hidden>
+        <div class="hb-range">
+          <span data-i18n="chg_left">Latausaikaa jäljellä</span>
+          <b id="chg-left">–</b>
+        </div>
+        <div class="hb-range">
+          <span data-i18n="chg_eta">Täynnä klo</span>
+          <b id="chg-eta">–</b>
+        </div>
+      </div>
+    </div>
+
+    <div class="tiles">
+      <div class="card tile">
+        <span class="lbl">Trip</span>
+        <b class="val" id="trip-main">0.0<span class="unit">km</span></b>
+      </div>
+      <div class="card tile">
+        <span class="lbl">Odo</span>
+        <b class="val" id="odo">–</b>
+      </div>
+    </div>
+
+    <div class="tiles">
+      <div class="card tile">
+        <span class="lbl" data-i18n="power_now">Hetkellinen teho</span>
+        <div id="power-now" class="val">0<span class="unit">W</span></div>
+      </div>
+      <div class="card tile">
+        <span class="lbl" data-i18n="voltage">Jännite</span>
+        <b class="val" id="volt">–</b>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2b) TEHOT -->
+  <section id="tab-power" class="tab-panel">
+    <div class="tiles">
+      <div class="card tile">
+        <span class="lbl" data-i18n="peak_w">Piikkiteho</span>
+        <b class="val" id="st-peakW">–</b>
+      </div>
+      <div class="card tile">
+        <span class="lbl" data-i18n="peak_a">Piikkivirta</span>
+        <b class="val" id="st-peakA">–</b>
+      </div>
+    </div>
+
+    <div class="card list">
+      <div class="item">
+        <span class="k" data-i18n="cur_now">Virta nyt</span>
+        <span class="v" id="cur">–</span>
+      </div>
+      <div class="item">
+        <span class="k" data-i18n="max_v">Ylin jännite</span>
+        <span class="v" id="st-maxV">–</span>
+      </div>
+      <div class="item">
+        <span class="k" data-i18n="min_v">Alin jännite</span>
+        <span class="v" id="st-minV">–</span>
+      </div>
+      <div class="item">
+        <span class="k" data-i18n="top_speed">Kovin nopeus</span>
+        <span class="v" id="st-maxSpd">–</span>
+      </div>
+      <div class="item">
+        <span class="k" data-i18n="avg_speed">Keskinopeus</span>
+        <span class="v" id="st-avgSpd">–</span>
+      </div>
+      <div class="item">
+        <span class="k" data-i18n="sess_dur">Session kesto</span>
+        <span class="v" id="st-dur">00:00</span>
+      </div>
+      <div class="item">
+        <span class="k" data-i18n="sess_dist">Ajettu matka</span>
+        <span class="v" id="st-dist">–</span>
+      </div>
+    </div>
+
+    <button class="full" id="stats-reset" data-i18n="reset_stats">Nollaa tilastot</button>
   </section>
 
   <!-- 3) TALLENNA MATKA -->
   <section id="tab-trip" class="tab-panel">
-    <div class="card">
-      <h2 class="card-title">GPS-matkatallennin</h2>
+    <div class="card pad">
+      <h2 class="card-title" data-i18n="trip_rec">GPS-matkatallennin</h2>
       <div id="map"></div>
       <div class="row">
-        <button class="primary" id="trip-start">Aloita matka</button>
-        <button class="danger" id="trip-stop">Lopeta &amp; Tallenna</button>
+        <button class="primary" id="trip-start" data-i18n="trip_start">Aloita matka</button>
+        <button class="danger" id="trip-stop" data-i18n="trip_stop">Lopeta &amp; Tallenna</button>
       </div>
       <div class="trip-meta">
         <span id="gps-st">GPS: valmiustilassa</span>
@@ -305,48 +576,48 @@ input[type=text]:focus{border-color:var(--accent)}
       </div>
     </div>
 
-    <div class="card">
-      <h2 class="card-title">Matkan mittarit</h2>
-      <div class="kpi-grid-4">
-        <div class="stat-box">
-          <span>GPS-nopeus</span>
-          <b id="gps-speed">0.0 km/h</b>
-        </div>
-        <div class="stat-box">
-          <span>GPS-matka</span>
-          <b id="gps-dist">0.00 km</b>
-        </div>
-        <div class="stat-box">
-          <span>Kesto</span>
-          <b id="trip-dur">00:00</b>
-        </div>
-        <div class="stat-box">
-          <span>Huippunopeus</span>
-          <b id="gps-max">0.0 km/h</b>
-        </div>
-        <div class="stat-box">
-          <span>Kulunut akku</span>
-          <b id="trip-bat-used">0 %</b>
-        </div>
-        <div class="stat-box">
-          <span>Teho</span>
-          <b id="trip-power">0 W</b>
-        </div>
-        <div class="stat-box">
-          <span>Kulutus</span>
-          <b id="trip-whkm">– Wh/km</b>
-        </div>
-        <div class="stat-box">
-          <span>Odo-matka</span>
-          <b id="trip-odo-delta">0.00 km</b>
-        </div>
+    <div class="tiles">
+      <div class="card tile">
+        <span class="lbl" data-i18n="gps_dist">GPS-matka</span>
+        <b class="val" id="gps-dist">0.00<span class="unit">km</span></b>
+      </div>
+      <div class="card tile">
+        <span class="lbl" data-i18n="duration">Kesto</span>
+        <b class="val" id="trip-dur">00:00</b>
+      </div>
+    </div>
+
+    <div class="card list">
+      <div class="item">
+        <span class="k" data-i18n="gps_speed">GPS-nopeus</span>
+        <span class="v" id="gps-speed">0.0<span class="unit">km/h</span></span>
+      </div>
+      <div class="item">
+        <span class="k" data-i18n="max_speed">Huippunopeus</span>
+        <span class="v" id="gps-max">0.0<span class="unit">km/h</span></span>
+      </div>
+      <div class="item">
+        <span class="k" data-i18n="bat_used">Kulunut akku</span>
+        <span class="v" id="trip-bat-used">0<span class="unit">%</span></span>
+      </div>
+      <div class="item">
+        <span class="k" data-i18n="power">Teho</span>
+        <span class="v" id="trip-power">0<span class="unit">W</span></span>
+      </div>
+      <div class="item">
+        <span class="k" data-i18n="consumption">Kulutus</span>
+        <span class="v" id="trip-whkm">–<span class="unit">Wh/km</span></span>
+      </div>
+      <div class="item">
+        <span class="k" data-i18n="odo_trip">Odo-matka</span>
+        <span class="v" id="trip-odo-delta">0.00<span class="unit">km</span></span>
       </div>
     </div>
 
     <div class="card">
-      <div class="row" style="justify-content:space-between;margin-bottom:6px">
-        <h2 class="card-title" style="margin:0">Matkahistoria</h2>
-        <button id="clear-history" style="padding:6px 10px;font-size:12px">Tyhjennä</button>
+      <div class="hist-head">
+        <h2 class="card-title" data-i18n="trip_hist">Matkahistoria</h2>
+        <button id="clear-history" data-i18n="clear">Tyhjennä</button>
       </div>
       <div id="history-list" class="history-list"></div>
     </div>
@@ -355,54 +626,187 @@ input[type=text]:focus{border-color:var(--accent)}
   <!-- 4) SÄÄDÖT -->
   <section id="tab-settings" class="tab-panel">
     <div class="card">
-      <h2 class="card-title">Lukitus</h2>
+      <h2 class="card-title" data-i18n="lock_title">Lukitus</h2>
       <div class="row">
-        <button id="lock">Lukitse</button>
-        <button id="unlock">Avaa lukitus</button>
+        <button id="lock" data-i18n="lock">Lukitse</button>
+        <button id="unlock" data-i18n="unlock">Avaa lukitus</button>
       </div>
+      <div id="lock-st" class="st-text st-row">Tila: –</div>
     </div>
 
     <div class="card">
-      <h2 class="card-title">Ajotila</h2>
+      <h2 class="card-title" data-i18n="mode_title">Ajotila</h2>
       <div class="row">
-        <button data-p="0">Eco</button>
-        <button data-p="1">Drive</button>
+        <button data-p="1" class="on">Eco</button>
+        <button data-p="0">Drive</button>
         <button data-p="2">Sport</button>
       </div>
     </div>
 
     <div class="card">
-      <h2 class="card-title">Kysely ja asetukset</h2>
-      <div class="opt-list" style="margin-top:0">
-        <label class="check-row"><input type="checkbox" id="light"> Ajovalot</label>
-        <label class="check-row"><input type="checkbox" id="pause"> Tauota kysely</label>
-        <label class="check-row"><input type="checkbox" id="verb"> Kyselyt lokiin</label>
-        <label class="check-row"><input type="checkbox" id="alt"> Käytä rekisteriä 0xA0 (0x75 oletus)</label>
+      <h2 class="card-title" data-i18n="poll_title">Kysely ja asetukset</h2>
+      <div class="opt-list">
+        <label class="check-row">
+          <span data-i18n="max_range">Maksimitoimintamatka (100 %)</span>
+          <span class="num-wrap"><input type="number" id="maxrange" min="1" max="500" step="0.5" inputmode="decimal" value="45"><span class="unit">km</span></span>
+        </label>
+        <label class="check-row"><span data-i18n="pause_poll">Tauota kysely</span><input type="checkbox" id="pause"></label>
+        <label class="check-row"><span data-i18n="log_poll">Kyselyt lokiin</span><input type="checkbox" id="verb"></label>
+        <label class="check-row"><span data-i18n="alt_reg">Käytä rekisteriä 0xA0 (0x75 oletus)</span><input type="checkbox" id="alt"></label>
       </div>
+      <div id="st" class="st-text st-row">Ei yhteyttä</div>
     </div>
   </section>
 
   <!-- 5) HEX -->
   <section id="tab-hex" class="tab-panel">
-    <div class="card">
-      <h2 class="card-title">Raakakomennot ja loki</h2>
+    <div class="card pad">
+      <h2 class="card-title" data-i18n="hex_title">Raakakomennot ja loki</h2>
       <div class="row">
         <input type="text" id="raw" class="mono" placeholder="3E 20 01 B2 02  (src dst cmd arg data)">
-        <button class="primary" id="send" style="flex:0 0 auto">Lähetä</button>
+        <button class="primary" id="send" data-i18n="send" style="flex:0 0 auto">Lähetä</button>
       </div>
       <div id="log" aria-live="polite"></div>
     </div>
   </section>
 </main>
 
+<!-- Piilotetut yhteysnapit (yläreunan pilleri käyttää näitä) -->
+<div hidden>
+  <button id="conn">Yhdistä</button>
+  <button id="disc">Katkaise yhteys</button>
+</div>
+
+<nav class="bottom-nav" role="navigation" aria-label="Päävalikko">
+  <div class="nav-inner">
+    <button class="tab-btn active" data-tab="main">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+      <span data-i18n="tab_main">Pääsivu</span>
+    </button>
+    <button class="tab-btn" data-tab="dash">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></svg>
+      <span data-i18n="tab_dash">Kojelauta</span>
+    </button>
+    <button class="tab-btn" data-tab="power">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+      <span data-i18n="tab_power">Tehot</span>
+    </button>
+    <button class="tab-btn" data-tab="trip">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+      <span data-i18n="tab_trips">Matkat</span>
+    </button>
+    <button class="tab-btn" data-tab="settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10"/><path d="M18 7h2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+      <span data-i18n="tab_settings">Säädöt</span>
+    </button>
+    <button class="tab-btn" data-tab="hex">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l-4 4 4 4"/><path d="M16 8l4 4-4 4"/><path d="M13.5 6l-3 12"/></svg>
+      <span data-i18n="tab_hex">Hex</span>
+    </button>
+  </div>
+</nav>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
+const APP_VERSION = "v4.1.0";
+
 const $=id=>document.getElementById(id);
+const setText=(id,s)=>{const el=$(id);if(el)el.textContent=s};
 const hex=a=>[...a].map(b=>(b&255).toString(16).padStart(2,'0')).join(' ').toUpperCase();
 const unhex=s=>Uint8Array.from(s.match(/../g),h=>parseInt(h,16));
 const startsWith=(d,p)=>d.length>=p.length&&p.every((x,i)=>d[i]===x);
+
+// ---------- Kielet ----------
+const I18N={
+  fi:{
+    tab_main:'Pääsivu',tab_dash:'Kojelauta',tab_power:'Tehot',tab_trips:'Matkat',tab_settings:'Säädöt',tab_hex:'Hex',
+    badge_title:'Napauta yhdistääksesi tai katkaistaksesi yhteyden',
+    lbl_err:'Virhekoodi',lbl_serial:'Laudan sarjanumero',lbl_bserial:'Akun sarjanumero',
+    lbl_esc:'Kontrollerin versio',lbl_ble:'Näytön versio',lbl_bms:'Akun hallintaversio',
+    err_n:n=>'Virhe '+n,
+    speed:'Nopeus',battery:'Akku',est_range:'Arvioitu toimintamatka',charging:'Latauksessa',
+    chg_left:'Latausaikaa jäljellä',chg_eta:'Täynnä klo',full:'Täynnä',done:'Valmis',tomorrow:'huomenna ',
+    power_now:'Hetkellinen teho',voltage:'Jännite',
+    peak_w:'Piikkiteho',peak_a:'Piikkivirta',cur_now:'Virta nyt',max_v:'Ylin jännite',min_v:'Alin jännite',
+    top_speed:'Kovin nopeus',avg_speed:'Keskinopeus',sess_dur:'Session kesto',sess_dist:'Ajettu matka',reset_stats:'Nollaa tilastot',
+    trip_rec:'GPS-matkatallennin',trip_start:'Aloita matka',trip_stop:'Lopeta & Tallenna',
+    gps_dist:'GPS-matka',duration:'Kesto',gps_speed:'GPS-nopeus',max_speed:'Huippunopeus',bat_used:'Kulunut akku',
+    power:'Teho',consumption:'Kulutus',odo_trip:'Odo-matka',trip_hist:'Matkahistoria',clear:'Tyhjennä',
+    lock_title:'Lukitus',lock:'Lukitse',unlock:'Avaa lukitus',lk_locked:'Lukittu',lk_open:'Auki',
+    lock_status:v=>'Tila: '+v,
+    mode_title:'Ajotila',poll_title:'Kysely ja asetukset',max_range:'Maksimitoimintamatka (100 %)',
+    pause_poll:'Tauota kysely',log_poll:'Kyselyt lokiin',alt_reg:'Käytä rekisteriä 0xA0 (0x75 oletus)',
+    hex_title:'Raakakomennot ja loki',send:'Lähetä',
+    menu_title:'Asetukset',theme:'Teema',dark:'Tumma',light:'Vaalea',language:'Kieli',app_version:'Sovellusversio:',
+    st_none:'Ei yhteyttä',st_auth:'Todennetaan…',st_press:'Paina laudan virtapainiketta kerran pariutuaksesi.',
+    st_connecting:'Yhdistetään…',st_lost:'Yhteys katkesi',st_disc:'Yhteys katkaistu',st_err:'Virhe',
+    st_timeout:'Yhteys aikakatkaistiin, yritä uudelleen',st_nodecode:'Vastausta ei voitu purkaa',
+    st_conn_name:n=>'Yhdistetty: '+(n||'laite'),badge_connected:'Yhdistetty',badge_connecting:'Yhdistetään',
+    gps_standby:'GPS: valmiustilassa',gps_unsupported:'GPS: ei tuettu selaimessa',gps_searching:'GPS: haetaan sijaintia…',
+    gps_weak:a=>`GPS: heikko tarkkuus (${a} m)`,gps_rec:a=>`GPS: tallennetaan (±${a} m)`,
+    gps_err:m=>'GPS-virhe: '+m,gps_saved:'GPS: matka tallennettu',
+    wl_on:'Näytön esto: päällä',wl_released:'Näytön esto: vapautettu',wl_off:'Näytön esto: ei aktiivinen',
+    wl_unsup:'Näytön esto: ei tuettu',wl_blocked:'Näytön esto: estetty',
+    hist_none:'Ei tallennettuja matkoja.',hist_dur:'Kesto:',hist_max:'Huippu:',hist_bat:'Akku:',hist_cons:'Kulutus:',
+    log_crypto:'Salausvirhe: ',log_tx:'TX-virhe: ',log_hs:'Kättely valmis',
+    log_noble:'Web Bluetooth ei tuettu (käytä Chromea, HTTPS)',log_notready:'Ei yhteyttä tai kättely kesken',
+    log_badhex:'Virheellinen HEX',log_fmt:'Muoto: src dst cmd arg [data]'
+  },
+  en:{
+    tab_main:'Home',tab_dash:'Dashboard',tab_power:'Power',tab_trips:'Trips',tab_settings:'Settings',tab_hex:'Hex',
+    badge_title:'Tap to connect or disconnect',
+    lbl_err:'Error code',lbl_serial:'Scooter serial',lbl_bserial:'Battery serial',
+    lbl_esc:'ESC version',lbl_ble:'BLE version',lbl_bms:'BMS version',
+    err_n:n=>'Error '+n,
+    speed:'Speed',battery:'Battery',est_range:'Estimated range',charging:'Charging',
+    chg_left:'Charge time left',chg_eta:'Full at',full:'Full',done:'Done',tomorrow:'tomorrow ',
+    power_now:'Instant power',voltage:'Voltage',
+    peak_w:'Peak power',peak_a:'Peak current',cur_now:'Current now',max_v:'Highest voltage',min_v:'Lowest voltage',
+    top_speed:'Top speed',avg_speed:'Average speed',sess_dur:'Session duration',sess_dist:'Distance ridden',reset_stats:'Reset stats',
+    trip_rec:'GPS trip recorder',trip_start:'Start trip',trip_stop:'Stop & Save',
+    gps_dist:'GPS distance',duration:'Duration',gps_speed:'GPS speed',max_speed:'Max speed',bat_used:'Battery used',
+    power:'Power',consumption:'Consumption',odo_trip:'Odo distance',trip_hist:'Trip history',clear:'Clear',
+    lock_title:'Lock',lock:'Lock',unlock:'Unlock',lk_locked:'Locked',lk_open:'Unlocked',
+    lock_status:v=>'Status: '+v,
+    mode_title:'Drive mode',poll_title:'Polling and settings',max_range:'Max range (100 %)',
+    pause_poll:'Pause polling',log_poll:'Log polling',alt_reg:'Use register 0xA0 (0x75 default)',
+    hex_title:'Raw commands and log',send:'Send',
+    menu_title:'Settings',theme:'Theme',dark:'Dark',light:'Light',language:'Language',app_version:'App version:',
+    st_none:'Not connected',st_auth:'Authenticating…',st_press:"Press the scooter's power button once to pair.",
+    st_connecting:'Connecting…',st_lost:'Connection lost',st_disc:'Disconnected',st_err:'Error',
+    st_timeout:'Connection timed out, try again',st_nodecode:'Could not decode response',
+    st_conn_name:n=>'Connected: '+(n||'device'),badge_connected:'Connected',badge_connecting:'Connecting',
+    gps_standby:'GPS: standby',gps_unsupported:'GPS: not supported by browser',gps_searching:'GPS: searching for location…',
+    gps_weak:a=>`GPS: weak accuracy (${a} m)`,gps_rec:a=>`GPS: recording (±${a} m)`,
+    gps_err:m=>'GPS error: '+m,gps_saved:'GPS: trip saved',
+    wl_on:'Screen lock prevention: on',wl_released:'Screen lock prevention: released',wl_off:'Screen lock prevention: inactive',
+    wl_unsup:'Screen lock prevention: not supported',wl_blocked:'Screen lock prevention: blocked',
+    hist_none:'No saved trips.',hist_dur:'Duration:',hist_max:'Max:',hist_bat:'Battery:',hist_cons:'Consumption:',
+    log_crypto:'Encryption error: ',log_tx:'TX error: ',log_hs:'Handshake complete',
+    log_noble:'Web Bluetooth not supported (use Chrome, HTTPS)',log_notready:'Not connected or handshake in progress',
+    log_badhex:'Invalid HEX',log_fmt:'Format: src dst cmd arg [data]'
+  }
+};
+let LANG='fi',THEME='dark';
+const LANG_KEY='ninebot_g30_lang',THEME_KEY='ninebot_g30_theme';
+const LOC=()=>LANG==='fi'?'fi-FI':'en-GB';
+const t=(k,...a)=>{
+  const v=(I18N[LANG]&&I18N[LANG][k]!==undefined)?I18N[LANG][k]:(I18N.fi[k]!==undefined?I18N.fi[k]:k);
+  return typeof v==='function'?v(...a):v;
+};
+
 function log(t,c){const l=$('log');l.insertAdjacentHTML('beforeend',`<div class="${c}">${t}</div>`);l.scrollTop=l.scrollHeight;
   while(l.children.length>250)l.firstChild.remove();}
+
+// ---------- Teema ----------
+function applyTheme(th,save=true){
+  THEME=th==='light'?'light':'dark';
+  document.documentElement.setAttribute('data-theme',THEME);
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.setAttribute('content',THEME==='light'?'#F4F4F6':'#09090B');
+  document.querySelectorAll('[data-theme-set]').forEach(b=>b.classList.toggle('active',b.dataset.themeSet===THEME));
+  if(save){try{localStorage.setItem(THEME_KEY,THEME)}catch(e){}}
+}
 
 // ---------- Välilehtien vaihto ----------
 let map=null,routeLine=null,startMarker=null,endMarker=null;
@@ -555,11 +959,18 @@ const SVC='6e400001-b5a3-f393-e0a9-e50e24dcca9e',
       RXU='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 let dev,tx,C=null,pi=0;
 const later=(f,ms)=>setTimeout(f,ms);
-function setSt(t,mode=''){
-  $('st').textContent=t;
-  const b=$('badge');
-  b.textContent=mode==='ok'?'Yhdistetty':mode==='busy'?'Yhdistetään':'Ei yhteyttä';
-  b.className='status-pill'+(mode==='ok'?' connected':mode==='busy'?' busy':'');
+
+let stState={key:'st_none',mode:'',arg:null};
+function setSt(key,mode='',arg){
+  stState={key,mode,arg};
+  renderSt();
+}
+function renderSt(){
+  setText('st',t(stState.key,stState.arg));
+  const b=$('badge'),m=stState.mode;
+  const nm=(dev&&dev.name)||'';
+  b.textContent=m==='ok'?t('badge_connected')+(nm?' · '+nm:''):m==='busy'?t('badge_connecting'):t('st_none');
+  b.className='status-pill'+(m==='ok'?' connected':m==='busy'?' busy':'');
 }
 const clearT=s=>Object.values(s.t).forEach(x=>{clearTimeout(x);clearInterval(x)});
 const newSession=name=>({crypto:new NinebotCrypto(name),serial:null,ready:false,init:false,ping:false,pair:false,
@@ -567,23 +978,23 @@ const newSession=name=>({crypto:new NinebotCrypto(name),serial:null,ready:false,
 
 function sendPlain(s,plain,quiet){
   if(s!==C||!tx)return;
-  let enc;try{enc=s.crypto.encrypt(plain)}catch(e){return log('Salausvirhe: '+e.message,'err')}
+  let enc;try{enc=s.crypto.encrypt(plain)}catch(e){return log(t('log_crypto')+e.message,'err')}
   if(!quiet||$('verb').checked)log('TX '+hex(plain)+'\n ⇒ '+hex(enc),'tx');
   s.q=s.q.then(async()=>{
     for(let i=0;i<enc.length;i+=20)await(tx.writeValueWithResponse||tx.writeValue).call(tx,enc.slice(i,i+20));
-  }).catch(e=>log('TX-virhe: '+e.message,'err'));
+  }).catch(e=>log(t('log_tx')+e.message,'err'));
 }
-function fail(s,msg){
-  if(s!==C)return;clearT(s);C=null;setSt(msg,'');log(msg,'err');$('conn').textContent='Yhdistä';
+function fail(s,msgKey){
+  if(s!==C)return;clearT(s);C=null;resetCharge();setSt(msgKey,'');log(t(msgKey),'err');$('conn').textContent='Yhdistä';
   try{dev.gatt.disconnect()}catch(e){}
 }
 function initRetry(s){
   if(s!==C||s.ready||s.init)return;
-  setSt('Todennetaan…','busy');sendPlain(s,initPacket());s.t.init=later(()=>initRetry(s),900);
+  setSt('st_auth','busy');sendPlain(s,initPacket());s.t.init=later(()=>initRetry(s),900);
 }
 function pingRetry(s){
   if(s!==C||s.ready||s.ping||!s.init)return;
-  setSt(s.prompt?'Paina laudan virtapainiketta kerran pariutuaksesi.':'Todennetaan…','busy');
+  setSt(s.prompt?'st_press':'st_auth','busy');
   sendPlain(s,pingPacket());
   if(!s.first&&s.serial){
     s.first=true;
@@ -593,12 +1004,29 @@ function pingRetry(s){
 }
 function pairRetry(s){
   if(s!==C||s.ready||s.pair||!s.ping||!s.serial)return;
-  setSt('Todennetaan…','busy');sendPlain(s,pairPacket(s.serial));s.t.pair=later(()=>pairRetry(s),500);
+  setSt('st_auth','busy');sendPlain(s,pairPacket(s.serial));s.t.pair=later(()=>pairRetry(s),500);
 }
+
+// Kerran luettavat tiedot (sarjanumero, versiot): yritetään kahdesti
+const INFO=[[BMS,0x10,14,'bser'],[ESC,0x1A,2,'esc'],[BLE,0x68,2,'ble'],[BMS,0x17,2,'bms']];
+let infoGot={};
+function readInfo(s,pass){
+  INFO.forEach(([tt,r,n,k],i)=>later(()=>{
+    if(s!==C||!s.ready||infoGot[k])return;
+    sendPlain(s,readReg(tt,r,n),true);
+  },400+i*350+(pass?2500:0)));
+}
+
 function markReady(s){
   if(s.ready)return;s.ready=true;
   ['conn','init','ping','pair'].forEach(k=>clearTimeout(s.t[k]));
-  setSt('Yhdistetty: '+(dev.name||'laite'),'ok');log('Kättely valmis','rx');poll(s);
+  resetCharge();
+  setModeButtons(1); // lauta käynnistyy aina Eco-tilassa
+  resetStats(true);
+  infoGot={};
+  setText('bser','–');setText('ver-esc','–');setText('ver-ble','–');setText('ver-bms','–');
+  setSt('st_conn_name','ok',dev.name||'');log(t('log_hs'),'rx');poll(s);
+  readInfo(s,0);readInfo(s,1);
 }
 
 function onFrag(e){
@@ -612,22 +1040,24 @@ function onFrag(e){
     if(s.buf.length<exp)return;
     const frame=Uint8Array.from(s.buf.slice(0,exp));s.buf=s.buf.slice(exp);
     let p;
-    try{p=s.crypto.decrypt(frame)}catch(err){s.buf=[];if(!s.ready)fail(s,'Vastausta ei voitu purkaa');return}
+    try{p=s.crypto.decrypt(frame)}catch(err){s.buf=[];if(!s.ready)fail(s,'st_nodecode');return}
     if(!isPkt(p))continue;
     if(!s.ready||$('verb').checked||p[5]!==0x04)log('DEC '+hex(p),'rx');
     handlePacket(s,p);
   }
 }
+const asciiOf=b=>new TextDecoder().decode(b).replace(/[\u0000-\u001F\u007F]/g,'').trim();
 function handlePacket(s,p){
   const c=p[5],ix=p[6],pl=p.slice(7,7+p[2]);
   if(c===0x5B&&pl.length===30){
     s.serial=pl.slice(16,30);
+    setText('serial',asciiOf(s.serial)||'–');
     if(!s.init){s.init=true;clearTimeout(s.t.init);clearTimeout(s.t.ping);pingRetry(s)}
     return;
   }
   if(c===0x5C){
     if(ix===1){if(!s.ping){s.ping=true;clearTimeout(s.t.ping);clearTimeout(s.t.pair);pairRetry(s)}}
-    else if(ix===0){s.prompt=true;setSt('Paina laudan virtapainiketta kerran pariutuaksesi.','busy')}
+    else if(ix===0){s.prompt=true;setSt('st_press','busy')}
     return;
   }
   if(c===0x5D&&ix===1){s.pair=true;clearTimeout(s.t.pair);markReady(s);return}
@@ -636,15 +1066,176 @@ function handlePacket(s,p){
 
 // ---------- Telemetria ja reaaliaikainen laskenta ----------
 const u16=(d,o)=>d[o]|d[o+1]<<8,s16=(d,o)=>u16(d,o)<<16>>16,u32=(d,o)=>(u16(d,o)|u16(d,o+2)<<16)>>>0;
-const put=(id,t)=>{const el=$(id);if(el)el.textContent=t;};
+// Erottaa lopussa olevan yksikön omaan <span class="unit">-elementtiin (vain ulkoasua varten)
+const put=(id,t)=>{
+  const el=$(id);if(!el)return;
+  const m=/^(.+?)\s(%|km\/h|km|W|V|A|°C|Wh\/km)$/.exec(String(t));
+  if(m){
+    el.textContent=m[1];
+    const u=document.createElement('span');u.className='unit';u.textContent=m[2];
+    el.appendChild(u);
+  }else el.textContent=t;
+};
 const telem={
   bat:null, volt:null, cur:null, odoKm:null, odoStartKm:null,
   speedKmh:0, powerW:0, tripKm:0
 };
+const fmtVer=v=>((v>>8)&15)+'.'+((v>>4)&15)+'.'+(v&15);
+
+// ---------- Virhekoodi ----------
+let errCode=0;
+function renderErr(){
+  const el=$('errcode');if(!el)return;
+  if(!isLive()||errCode===0){el.textContent='-';el.classList.remove('bad')}
+  else{el.textContent=t('err_n',errCode);el.classList.add('bad')}
+}
+
+// ---------- Ajotilapainikkeiden synkronointi ----------
+// Vaihdejärjestys: 0 = Drive, 1 = Eco, 2 = Sport
+const MODES=['Drive','Eco','Sport'];
+let lastNonSport=1; // viimeisin Eco/Drive-valinta (oletus Eco)
+function setModeButtons(idx){
+  if(idx!==2)lastNonSport=idx;
+  document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',+b.dataset.p===idx));
+}
+
+// ---------- Lukituksen tilan näyttö ----------
+let lockState=null; // null = tuntematon, true = lukittu, false = auki
+function renderLock(){
+  const v=lockState===null?'–':(lockState?t('lk_locked'):t('lk_open'));
+  setText('lock-st',t('lock_status',v));
+  $('lock').classList.toggle('on',lockState===true);
+  $('unlock').classList.toggle('on',lockState===false);
+}
+function setLockUi(isLocked){
+  lockState=isLocked;
+  renderLock();
+}
+
+// ---------- Oma toimintamatka-arvio ----------
+const RANGE_KEY='ninebot_g30_maxrange';
+function getMaxRange(){
+  const v=parseFloat($('maxrange').value);
+  return (isFinite(v)&&v>0)?v:45;
+}
+function updateRange(){
+  if(telem.bat===null){put('rng','–');return}
+  put('rng',((telem.bat/100)*getMaxRange()).toFixed(1)+' km');
+}
+(function initRange(){
+  try{
+    const saved=parseFloat(localStorage.getItem(RANGE_KEY));
+    if(isFinite(saved)&&saved>0)$('maxrange').value=saved;
+  }catch(e){}
+  $('maxrange').addEventListener('input',()=>{
+    const v=parseFloat($('maxrange').value);
+    if(isFinite(v)&&v>0){
+      try{localStorage.setItem(RANGE_KEY,String(v))}catch(e){}
+    }
+    updateRange();
+  });
+})();
+
+// ---------- Lataustilan tunnistus ja latausaika-arvio ----------
+const chg={active:false,startV:null,peakV:null,hits:0,drops:0,baseBat:null,baseT:null};
+
+function fmtLeft(ms){
+  const min=Math.max(1,Math.round(ms/60000));
+  const h=Math.floor(min/60),m=min%60;
+  return h>0?`${h} h ${String(m).padStart(2,'0')} min`:`${m} min`;
+}
+function updateChargeUi(){
+  const on=chg.active;
+  $('hero-bat').classList.toggle('charging',on);
+  $('chg-pill').hidden=!on;
+  $('chg-info').hidden=!on;
+  if(!on)return;
+  const b=telem.bat;
+  if(b===null)return;
+  if(chg.baseBat===null||b<chg.baseBat){chg.baseBat=b;chg.baseT=Date.now()}
+  if(b>=100){setText('chg-left',t('full'));setText('chg-eta',t('done'));return}
+  // Oletus: vakiolaturi ~1 % / 3 min. Käytetään mitattua nousunopeutta, kun dataa on kertynyt riittävästi.
+  let rate=1/180000;
+  const el=Date.now()-chg.baseT,gain=b-chg.baseBat;
+  if(gain>=2&&el>=120000)rate=gain/el;
+  rate=Math.min(Math.max(rate,1/600000),1/60000);
+  const ms=(100-b)/rate;
+  const eta=new Date(Date.now()+ms);
+  let etaStr=eta.toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'});
+  if(eta.toDateString()!==new Date().toDateString())etaStr=t('tomorrow')+etaStr;
+  setText('chg-left',fmtLeft(ms));
+  setText('chg-eta',etaStr);
+}
+function startCharging(){
+  chg.active=true;
+  chg.peakV=telem.volt;
+  chg.drops=0;
+  chg.baseBat=telem.bat;
+  chg.baseT=Date.now();
+  updateChargeUi();
+}
+function stopCharging(){
+  chg.active=false;
+  chg.startV=telem.volt; // uusi lepotaso vertailukohdaksi
+  chg.hits=0;chg.drops=0;chg.baseBat=null;chg.baseT=null;chg.peakV=null;
+  updateChargeUi();
+}
+function resetCharge(){
+  chg.active=false;chg.startV=null;chg.peakV=null;
+  chg.hits=0;chg.drops=0;chg.baseBat=null;chg.baseT=null;
+  telem.volt=null;telem.cur=null;
+  errCode=0;renderErr();
+  updateChargeUi();
+}
+function evalCharging(){
+  if(telem.volt===null)return;
+  if(chg.startV===null)chg.startV=telem.volt;
+  if(!chg.active){
+    const still=telem.speedKmh<1;
+    const rise=telem.volt-chg.startV>=0.15;
+    const inflow=telem.cur!==null&&telem.cur<=-0.3;
+    if(still&&(rise||inflow)){if(++chg.hits>=3)startCharging()}
+    else chg.hits=0;
+  }else{
+    if(chg.peakV===null||telem.volt>chg.peakV)chg.peakV=telem.volt;
+    if(telem.volt<=chg.peakV-0.2||telem.speedKmh>2){if(++chg.drops>=3)stopCharging()}
+    else chg.drops=0;
+  }
+}
+setInterval(updateChargeUi,15000);
+
+// ---------- Tehot: session huippu- ja minimiarvot ----------
+const sess={startT:null,lastT:null,odoStart:null,peakW:null,peakA:null,maxV:null,minV:null,maxSpd:null};
+const isLive=()=>!!(C&&C.ready);
+function resetStats(fresh){
+  sess.peakW=sess.peakA=sess.maxV=sess.minV=sess.maxSpd=null;
+  sess.odoStart=fresh?null:telem.odoKm;
+  sess.startT=sess.lastT=isLive()?Date.now():null;
+  renderStats();
+}
+function renderStats(){
+  const f=(v,fn)=>v===null?'–':fn(v);
+  put('st-peakW',f(sess.peakW,v=>Math.round(Math.max(0,v))+' W'));
+  put('st-peakA',f(sess.peakA,v=>v.toFixed(2)+' A'));
+  put('st-maxV',f(sess.maxV,v=>v.toFixed(2)+' V'));
+  put('st-minV',f(sess.minV,v=>v.toFixed(2)+' V'));
+  put('st-maxSpd',f(sess.maxSpd,v=>v.toFixed(1)+' km/h'));
+  const ms=sess.startT!==null?Math.max(0,sess.lastT-sess.startT):0;
+  put('st-dur',fmtDuration(ms));
+  const dist=(sess.odoStart!==null&&telem.odoKm!==null)?Math.max(0,telem.odoKm-sess.odoStart):null;
+  put('st-dist',dist===null?'–':dist.toFixed(2)+' km');
+  put('st-avgSpd',(dist!==null&&ms>=5000)?(dist/(ms/3600000)).toFixed(1)+' km/h':'–');
+}
+setInterval(()=>{
+  if(isLive()&&sess.startT!==null)sess.lastT=Date.now();
+  renderStats();
+},1000);
+$('stats-reset').onclick=()=>resetStats(false);
 
 function updatePowerAndTrip(){
   if(telem.volt!==null && telem.cur!==null){
     telem.powerW=telem.volt*telem.cur;
+    if(sess.peakW===null||telem.powerW>sess.peakW)sess.peakW=telem.powerW;
     const wRound=Math.round(telem.powerW);
     $('power-now').innerHTML=wRound+'<span class="unit">W</span>';
     if(tripRec.active)put('trip-power',wRound+' W');
@@ -654,7 +1245,6 @@ function updatePowerAndTrip(){
     telem.tripKm=Math.max(0,telem.odoKm-telem.odoStartKm);
     const tStr=telem.tripKm.toFixed(1)+' km';
     put('trip-main',tStr);
-    put('dash-trip',tStr);
     if(tripRec.active && tripRec.startOdoKm!==null){
       put('trip-odo-delta',Math.max(0,telem.odoKm-tripRec.startOdoKm).toFixed(2)+' km');
     }
@@ -665,17 +1255,23 @@ function applyTelemetry(p){
   if(p[5]!==0x01&&p[5]!==0x04)return;
   const d=p.slice(7,7+p[2]),n=d.length;
   switch(p[6]){
+    case 0xB1:
+      if(n>=2){errCode=u16(d,0);renderErr()}
+      break;
     case 0xB2:
-      if(n>=2)put('lk',u16(d,0)&2?'Lukittu':'Auki');
+      if(n>=2){
+        const isLocked=Boolean(u16(d,0)&2);
+        setLockUi(isLocked);
+      }
       break;
     case 0xB4:
       if(n>=2&&u16(d,0)<=100){
-        const b=u16(d,0);
+        const b=Math.min(100,Math.round((u16(d,0)/93)*100));
         telem.bat=b;
         put('bat',b+' %');
-        put('dash-bat',b+' %');
         $('bar').style.width=b+'%';
-        $('dash-bar').style.width=b+'%';
+        updateRange();
+        updateChargeUi();
         if(tripRec.active){
           if(tripRec.startBat===null)tripRec.startBat=b;
           const used=Math.max(0,tripRec.startBat-b);
@@ -687,6 +1283,7 @@ function applyTelemetry(p){
       if(n>=2&&Math.abs(s16(d,0))/10<=120){
         const spd=Math.abs(s16(d,0))/10;
         telem.speedKmh=spd;
+        if(sess.maxSpd===null||spd>sess.maxSpd)sess.maxSpd=spd;
         $('speed').innerHTML=spd.toFixed(1)+'<span class="unit">km/h</span>';
       }
       break;
@@ -694,12 +1291,10 @@ function applyTelemetry(p){
       if(n>=4){
         const odoKm=u32(d,0)/1000;
         telem.odoKm=odoKm;
+        if(sess.odoStart===null&&sess.startT!==null)sess.odoStart=odoKm;
         put('odo',odoKm.toFixed(1)+' km');
         updatePowerAndTrip();
       }
-      break;
-    case 0x25:
-      if(n>=2&&u16(d,0)/100<=200)put('rng',(u16(d,0)/100).toFixed(1)+' km');
       break;
     case 0x3E:
       if(n>=2&&Math.abs(s16(d,0)/10)<=150)put('temp',(s16(d,0)/10).toFixed(1)+' °C');
@@ -707,6 +1302,7 @@ function applyTelemetry(p){
     case 0x33:
       if(n>=2){
         telem.cur=s16(d,0)/100;
+        if(sess.peakA===null||telem.cur>sess.peakA)sess.peakA=telem.cur;
         put('cur',telem.cur.toFixed(2)+' A');
         updatePowerAndTrip();
       }
@@ -714,26 +1310,48 @@ function applyTelemetry(p){
     case 0x34:
       if(n>=2&&s16(d,0)>=0&&s16(d,0)/100<=100){
         telem.volt=s16(d,0)/100;
-        put('volt',telem.volt.toFixed(1)+' V');
+        if(sess.maxV===null||telem.volt>sess.maxV)sess.maxV=telem.volt;
+        if(telem.volt>10&&(sess.minV===null||telem.volt<sess.minV))sess.minV=telem.volt;
+        put('volt',telem.volt.toFixed(2)+' V');
         updatePowerAndTrip();
+        evalCharging();
       }
       break;
     case 0x35:
       if(n>=1&&d[0]<=119)put('btemp',(d[0]-20)+' °C');
       break;
+    case 0x10:
+      if(n>=14){setText('bser',asciiOf(d.slice(0,14))||'–');infoGot.bser=true}
+      break;
+    case 0x17:
+      if(n>=2){setText('ver-bms',fmtVer(u16(d,0)));infoGot.bms=true}
+      break;
+    case 0x1A:
+      if(n>=2){setText('ver-esc',fmtVer(u16(d,0)));infoGot.esc=true}
+      break;
+    case 0x68:
+      if(n>=2){setText('ver-ble',fmtVer(u16(d,0)));infoGot.ble=true}
+      break;
     case 0xB0:
-      if(n>=14&&d[8]<=2)put('mode',['Eco','Drive','Sport'][d[8]]);
+      if(n>=20){
+        const spdLim=d[18]; // nopeusraja km/h
+        let modeIdx;
+        if(spdLim>25)modeIdx=2;             // Sport
+        else if(spdLim<=16)modeIdx=1;       // Eco
+        else modeIdx=lastNonSport;          // 17–25: säilytä viimeisin Eco/Drive-valinta
+        setModeButtons(modeIdx);
+      }
       break;
   }
 }
 
-const POLL=[[ESC,0xB4,2],[ESC,0xB2,2],[ESC,0x3E,2],[ESC,0x25,2],[ESC,0xB7,4],[ESC,0xB0,0x20],
+const POLL=[[ESC,0xB4,2],[ESC,0xB2,2],[ESC,0xB1,2],[ESC,0x3E,2],[ESC,0xB7,4],[ESC,0xB0,0x20],
             [BMS,0x33,2],[BMS,0x34,2],[BMS,0x35,2]].flatMap(x=>[[ESC,0xB5,2],x]);
 function poll(s){
   clearInterval(s.t.poll);
   s.t.poll=setInterval(()=>{
     if(s!==C||$('pause').checked)return;
-    const[t,r,n]=POLL[pi++%POLL.length];sendPlain(s,readReg(t,r,n),true);
+    const[tt,r,n]=POLL[pi++%POLL.length];sendPlain(s,readReg(tt,r,n),true);
   },150);
 }
 
@@ -746,6 +1364,9 @@ const tripRec={
   startBat:null, startOdoKm:null,
   energyWh:0, lastSampleTs:null
 };
+let gpsSt=['gps_standby',[]],wlSt='wl_off',selTrip=null;
+const setGps=(k,...a)=>{gpsSt=[k,a];setText('gps-st',t(k,...a))};
+const setWl=k=>{wlSt=k;setText('wakelock-st',t(k))};
 
 function initMap(){
   if(map||typeof L==='undefined')return;
@@ -777,16 +1398,16 @@ async function requestWakeLock(){
   try{
     if('wakeLock' in navigator && navigator.wakeLock.request){
       tripRec.wakeLock=await navigator.wakeLock.request('screen');
-      put('wakelock-st','Näytön esto: päällä');
+      setWl('wl_on');
       tripRec.wakeLock.addEventListener('release',()=>{
-        if(tripRec.active)put('wakelock-st','Näytön esto: vapautettu');
-        else put('wakelock-st','Näytön esto: ei aktiivinen');
+        if(tripRec.active)setWl('wl_released');
+        else setWl('wl_off');
       });
     }else{
-      put('wakelock-st','Näytön esto: ei tuettu');
+      setWl('wl_unsup');
     }
   }catch(e){
-    put('wakelock-st','Näytön esto: estetty');
+    setWl('wl_blocked');
   }
 }
 
@@ -797,7 +1418,7 @@ async function releaseWakeLock(){
       tripRec.wakeLock=null;
     }
   }catch(e){}
-  put('wakelock-st','Näytön esto: ei aktiivinen');
+  setWl('wl_off');
 }
 
 document.addEventListener('visibilitychange',()=>{
@@ -847,7 +1468,7 @@ function updateEnergyIntegration(){
 $('trip-start').onclick=async()=>{
   if(tripRec.active)return;
   if(!navigator.geolocation){
-    put('gps-st','GPS: ei tuettu selaimessa');
+    setGps('gps_unsupported');
     return;
   }
   initMap();
@@ -869,7 +1490,7 @@ $('trip-start').onclick=async()=>{
   put('trip-power',Math.round(telem.powerW)+' W');
   put('trip-whkm','– Wh/km');
   put('trip-odo-delta','0.00 km');
-  put('gps-st','GPS: haetaan sijaintia…');
+  setGps('gps_searching');
   $('trip-start').classList.add('on');
 
   await requestWakeLock();
@@ -884,10 +1505,10 @@ $('trip-start').onclick=async()=>{
     if(!tripRec.active)return;
     const {latitude:lat,longitude:lng,speed,accuracy}=pos.coords;
     if(accuracy && accuracy>80){
-      put('gps-st',`GPS: heikko tarkkuus (${Math.round(accuracy)} m)`);
+      setGps('gps_weak',Math.round(accuracy));
       return;
     }
-    put('gps-st',`GPS: tallennetaan (±${Math.round(accuracy||0)} m)`);
+    setGps('gps_rec',Math.round(accuracy||0));
     let spdKmh=0;
     if(typeof speed==='number' && !Number.isNaN(speed) && speed>=0){
       spdKmh=speed*3.6;
@@ -913,7 +1534,7 @@ $('trip-start').onclick=async()=>{
     updateEnergyIntegration();
     drawRoute(tripRec.coords,false);
   },err=>{
-    put('gps-st','GPS-virhe: '+err.message);
+    setGps('gps_err',err.message);
   },{enableHighAccuracy:true,maximumAge:1000,timeout:15000});
 };
 
@@ -929,32 +1550,40 @@ function saveTrips(list){
   try{localStorage.setItem(STORAGE_KEY,JSON.stringify(list));}catch(e){}
 }
 
-function renderHistory(selectedId=null){
+function tripDateStr(tr){
+  const dt=new Date(tr.id);
+  if(isNaN(dt.getTime()))return tr.dateStr||'';
+  return dt.toLocaleString(LOC(),{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+
+function renderHistory(selectedId=selTrip){
+  selTrip=selectedId;
   const box=$('history-list');
   const list=loadTrips();
   if(!list.length){
-    box.innerHTML='<div class="empty-msg">Ei tallennettuja matkoja.</div>';
+    box.innerHTML='<div class="empty-msg">'+t('hist_none')+'</div>';
     return;
   }
   box.innerHTML='';
-  list.forEach(t=>{
+  list.forEach(tr=>{
     const item=document.createElement('div');
-    item.className='trip-item'+(t.id===selectedId?' selected':'');
+    item.className='trip-item'+(tr.id===selectedId?' selected':'');
     item.innerHTML=`
       <div class="trip-item-top">
-        <span>${t.dateStr}</span>
-        <span>${Number(t.distKm||0).toFixed(2)} km</span>
+        <span>${tripDateStr(tr)}</span>
+        <span>${Number(tr.distKm||0).toFixed(2)} km</span>
       </div>
       <div class="trip-item-sub">
-        <span>Kesto: ${t.durStr||'00:00'}</span>
-        <span>Huippu: ${Number(t.maxSpeedKmh||0).toFixed(1)} km/h</span>
-        <span>Akku: -${t.batUsed||0}%</span>
-        <span>Kulutus: ${t.whPerKm!=null?Number(t.whPerKm).toFixed(1)+' Wh/km':'–'}</span>
+        <span>${t('hist_dur')} ${tr.durStr||'00:00'}</span>
+        <span>${t('hist_max')} ${Number(tr.maxSpeedKmh||0).toFixed(1)} km/h</span>
+        <span>${t('hist_bat')} -${tr.batUsed||0}%</span>
+        <span>${t('hist_cons')} ${tr.whPerKm!=null?Number(tr.whPerKm).toFixed(1)+' Wh/km':'–'}</span>
       </div>`;
     item.onclick=()=>{
+      selTrip=tr.id;
       document.querySelectorAll('.trip-item').forEach(el=>el.classList.remove('selected'));
       item.classList.add('selected');
-      drawRoute(t.coords||[],true);
+      drawRoute(tr.coords||[],true);
     };
     box.appendChild(item);
   });
@@ -998,28 +1627,26 @@ $('trip-stop').onclick=async()=>{
   const list=loadTrips();
   list.unshift(entry);
   saveTrips(list.slice(0,50));
-  put('gps-st','GPS: matka tallennettu');
+  setGps('gps_saved');
   renderHistory(entry.id);
   if(entry.coords && entry.coords.length)drawRoute(entry.coords,true);
 };
 
 $('clear-history').onclick=()=>{
   localStorage.removeItem(STORAGE_KEY);
-  renderHistory();
+  renderHistory(null);
 };
-
-renderHistory();
 
 // ---------- Käyttöliittymä (BLE & Säädöt & Hex) ----------
 $('conn').onclick=async()=>{
-  if(!navigator.bluetooth)return log('Web Bluetooth ei tuettu (käytä Chromea, HTTPS)','err');
+  if(!navigator.bluetooth)return log(t('log_noble'),'err');
   try{
-    if(C){clearT(C);C=null;try{dev.gatt.disconnect()}catch(e){}}
+    if(C){clearT(C);C=null;resetCharge();try{dev.gatt.disconnect()}catch(e){}}
     dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[SVC]});
-    const s=C=newSession($('name').value.trim()||dev.name||'');
-    dev.ongattserverdisconnected=()=>{if(C===s){clearT(s);C=null;setSt('Yhteys katkesi','');$('conn').textContent='Yhdistä'}};
-    setSt('Yhdistetään…','busy');
-    s.t.conn=later(()=>fail(s,'Yhteys aikakatkaistiin, yritä uudelleen'),25000);
+    const s=C=newSession(dev.name||'NBScooter2020');
+    dev.ongattserverdisconnected=()=>{if(C===s){clearT(s);C=null;resetCharge();setSt('st_lost','');$('conn').textContent='Yhdistä'}};
+    setSt('st_connecting','busy');
+    s.t.conn=later(()=>fail(s,'st_timeout'),25000);
     const svc=await(await dev.gatt.connect()).getPrimaryService(SVC);
     tx=await svc.getCharacteristic(TXU);
     const rx=await svc.getCharacteristic(RXU);
@@ -1027,34 +1654,79 @@ $('conn').onclick=async()=>{
     await rx.startNotifications();
     $('conn').textContent='Yhdistä uudelleen';
     initRetry(s);
-  }catch(e){setSt('Virhe','');log(e.message,'err')}
+  }catch(e){setSt('st_err','');log(e.message,'err')}
 };
 $('disc').onclick=()=>{
   if(C){
     const s=C;C=null;clearT(s);
     try{if(dev&&dev.gatt&&dev.gatt.connected)dev.gatt.disconnect()}catch(e){}
   }
-  setSt('Yhteys katkaistu','');
+  resetCharge();
+  setSt('st_disc','');
   $('conn').textContent='Yhdistä';
 };
-const ready=()=>C&&C.ready?C:(log('Ei yhteyttä tai kättely kesken','err'),null);
-const wr=(r,...d)=>{const s=ready();if(s)sendPlain(s,writeReg(r,...d))};
-$('lock').onclick=()=>wr(0x70,1);
-$('unlock').onclick=()=>wr(0x71,1);
-$('light').onchange=e=>wr(0x7D,e.target.checked?1:0,0);
+// Yläreunan yhteyspilleri: yhdistä tai katkaise yhteys
+$('badge').onclick=()=>{
+  if(C)$('disc').click();
+  else $('conn').click();
+};
+const ready=()=>C&&C.ready?C:(log(t('log_notready'),'err'),null);
+const wr=(r,...d)=>{const s=ready();if(s){sendPlain(s,writeReg(r,...d));return true}return false};
+$('lock').onclick=()=>{if(wr(0x70,1))setLockUi(true)};
+$('unlock').onclick=()=>{if(wr(0x71,1))setLockUi(false)};
 document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('[data-p]').forEach(x=>x.classList.remove('on'));b.classList.add('on');
-  wr($('alt').checked?0xA0:0x75,+b.dataset.p,0);
+  const p=+b.dataset.p;
+  if(wr($('alt').checked?0xA0:0x75,p,0))setModeButtons(p);
 });
 $('send').onclick=()=>{
   const b=$('raw').value.trim().split(/[\s,]+/).filter(Boolean).map(x=>parseInt(x,16));
-  if(!b.length||b.some(isNaN))return log('Virheellinen HEX','err');
-  if(!C||!tx)return log('Ei yhteyttä','err');
+  if(!b.length||b.some(isNaN))return log(t('log_badhex'),'err');
+  if(!C||!tx)return log(t('st_none'),'err');
   const plain=b[0]===0x5A&&b[1]===0xA5?Uint8Array.from(b):b.length>=4?wrap(b):null;
-  if(!plain||plain.length<7)return log('Muoto: src dst cmd arg [data]','err');
+  if(!plain||plain.length<7)return log(t('log_fmt'),'err');
   sendPlain(C,plain);
 };
 $('raw').onkeydown=e=>{if(e.key==='Enter')$('send').click()};
+
+// ---------- Sovellusasetusvalikko (teema, kieli, versio) ----------
+function applyLang(l,save=true){
+  LANG=l==='en'?'en':'fi';
+  document.documentElement.lang=LANG;
+  if(save){try{localStorage.setItem(LANG_KEY,LANG)}catch(e){}}
+  document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n)});
+  document.querySelectorAll('[data-i18n-title]').forEach(el=>{
+    const txt=t(el.dataset.i18nTitle);el.title=txt;el.setAttribute('aria-label',txt);
+  });
+  document.querySelectorAll('[data-lang-set]').forEach(b=>b.classList.toggle('active',b.dataset.langSet===LANG));
+  // Dynaamiset tekstit
+  renderSt();
+  renderLock();
+  renderErr();
+  setText('gps-st',t(gpsSt[0],...gpsSt[1]));
+  setText('wakelock-st',t(wlSt));
+  renderHistory(selTrip);
+  updateChargeUi();
+}
+(function initMenu(){
+  const menu=$('app-menu'),gear=$('gear');
+  const setOpen=o=>{menu.hidden=!o;gear.setAttribute('aria-expanded',String(o))};
+  gear.onclick=()=>setOpen(menu.hidden);
+  document.addEventListener('click',e=>{
+    if(!menu.hidden&&!menu.contains(e.target)&&!gear.contains(e.target))setOpen(false);
+  });
+  document.querySelectorAll('[data-theme-set]').forEach(b=>b.onclick=()=>applyTheme(b.dataset.themeSet));
+  document.querySelectorAll('[data-lang-set]').forEach(b=>b.onclick=()=>applyLang(b.dataset.langSet));
+  $('app-ver').textContent=APP_VERSION;
+})();
+
+// ---------- Alustus ----------
+(function init(){
+  let th='dark',lg='fi';
+  try{th=localStorage.getItem(THEME_KEY)||'dark';lg=localStorage.getItem(LANG_KEY)||'fi'}catch(e){}
+  applyTheme(th,false);
+  applyLang(lg,false);
+  renderStats();
+})();
 </script>
 </body>
 </html>
