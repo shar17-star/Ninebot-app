@@ -637,8 +637,8 @@ nav.bottom-nav{
     <div class="card">
       <h2 class="card-title" data-i18n="mode_title">Ajotila</h2>
       <div class="row">
-        <button data-p="1" class="on">Eco</button>
-        <button data-p="0">Drive</button>
+        <button data-p="1">Eco</button>
+        <button data-p="0" class="on">Drive</button>
         <button data-p="2">Sport</button>
       </div>
     </div>
@@ -708,7 +708,7 @@ nav.bottom-nav{
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const APP_VERSION = "v4.1.0";
+const APP_VERSION = "v1.2.0";
 
 const $=id=>document.getElementById(id);
 const setText=(id,s)=>{const el=$(id);if(el)el.textContent=s};
@@ -980,9 +980,10 @@ function sendPlain(s,plain,quiet){
   if(s!==C||!tx)return;
   let enc;try{enc=s.crypto.encrypt(plain)}catch(e){return log(t('log_crypto')+e.message,'err')}
   if(!quiet||$('verb').checked)log('TX '+hex(plain)+'\n ⇒ '+hex(enc),'tx');
+  s.pend=(s.pend||0)+1;
   s.q=s.q.then(async()=>{
     for(let i=0;i<enc.length;i+=20)await(tx.writeValueWithResponse||tx.writeValue).call(tx,enc.slice(i,i+20));
-  }).catch(e=>log(t('log_tx')+e.message,'err'));
+  }).catch(e=>log(t('log_tx')+e.message,'err')).finally(()=>{s.pend--});
 }
 function fail(s,msgKey){
   if(s!==C)return;clearT(s);C=null;resetCharge();setSt(msgKey,'');log(t(msgKey),'err');$('conn').textContent='Yhdistä';
@@ -1021,7 +1022,7 @@ function markReady(s){
   if(s.ready)return;s.ready=true;
   ['conn','init','ping','pair'].forEach(k=>clearTimeout(s.t[k]));
   resetCharge();
-  setModeButtons(1); // lauta käynnistyy aina Eco-tilassa
+  setModeButtons(0); // oletusvaihde yhdistettäessä: Drive
   resetStats(true);
   infoGot={};
   setText('bser','–');setText('ver-esc','–');setText('ver-ble','–');setText('ver-bms','–');
@@ -1093,10 +1094,10 @@ function renderErr(){
 // ---------- Ajotilapainikkeiden synkronointi ----------
 // Vaihdejärjestys: 0 = Drive, 1 = Eco, 2 = Sport
 const MODES=['Drive','Eco','Sport'];
-let lastNonSport=1; // viimeisin Eco/Drive-valinta (oletus Eco)
+// Aktiivinen vaihde vaihtuu vain, kun käyttäjä painaa sovelluksen painiketta (ei lueta laudalta)
 function setModeButtons(idx){
-  if(idx!==2)lastNonSport=idx;
   document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',+b.dataset.p===idx));
+  setText('mode',MODES[idx]);
 }
 
 // ---------- Lukituksen tilan näyttö ----------
@@ -1332,27 +1333,26 @@ function applyTelemetry(p){
     case 0x68:
       if(n>=2){setText('ver-ble',fmtVer(u16(d,0)));infoGot.ble=true}
       break;
-    case 0xB0:
-      if(n>=20){
-        const spdLim=d[18]; // nopeusraja km/h
-        let modeIdx;
-        if(spdLim>25)modeIdx=2;             // Sport
-        else if(spdLim<=16)modeIdx=1;       // Eco
-        else modeIdx=lastNonSport;          // 17–25: säilytä viimeisin Eco/Drive-valinta
-        setModeButtons(modeIdx);
-      }
-      break;
   }
 }
 
-const POLL=[[ESC,0xB4,2],[ESC,0xB2,2],[ESC,0xB1,2],[ESC,0x3E,2],[ESC,0xB7,4],[ESC,0xB0,0x20],
-            [BMS,0x33,2],[BMS,0x34,2],[BMS,0x35,2]].flatMap(x=>[[ESC,0xB5,2],x]);
+// Nopeat rekisterit (nopeus joka toisella kierroksella, jännite, virta, akku, odo) ja
+// harvoin muuttuvat rekisterit (virhekoodi, lukko, lämpötilat) joka 10. kyselyllä.
+const FAST=[[ESC,0xB5,2],[BMS,0x34,2],[ESC,0xB5,2],[BMS,0x33,2],
+            [ESC,0xB5,2],[ESC,0xB4,2],[ESC,0xB5,2],[ESC,0xB7,4]];
+const SLOW=[[ESC,0xB1,2],[ESC,0xB2,2],[ESC,0x3E,2],[BMS,0x35,2]];
+let pf=0,ps=0;
+function nextPoll(){
+  pi++;
+  return pi%10===0?SLOW[ps++%SLOW.length]:FAST[pf++%FAST.length];
+}
 function poll(s){
   clearInterval(s.t.poll);
   s.t.poll=setInterval(()=>{
     if(s!==C||$('pause').checked)return;
-    const[tt,r,n]=POLL[pi++%POLL.length];sendPlain(s,readReg(tt,r,n),true);
-  },150);
+    if((s.pend||0)>3)return; // älä kasaa jonoa, jos BLE-kirjoitukset ovat jäljessä
+    const[tt,r,n]=nextPoll();sendPlain(s,readReg(tt,r,n),true);
+  },70);
 }
 
 // ---------- GPS-matkatallennin, Wake Lock & Historia ----------
